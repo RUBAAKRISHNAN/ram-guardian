@@ -23,6 +23,14 @@ keep any tab awake, and sends tabs between Chrome profiles and computers with a 
 | --- | --- | --- |
 | ![Tab Manager](docs/screenshots/tab-manager.png) | ![Popup](docs/screenshots/popup.png) | ![Welcome](docs/screenshots/welcome.png) |
 
+## Try it (no build needed)
+
+1. Download `ram-guardian-extension-1.0.0.zip` from the [latest release](https://github.com/RUBAAKRISHNAN/ram-guardian/releases/latest) and unzip it.
+2. Open `chrome://extensions`, turn on **Developer mode** (top right), click **Load unpacked** and pick the unzipped folder.
+3. Pin RAM Guardian from the puzzle-piece menu. The welcome screen explains the rest.
+
+The build talks to the live API, so accounts and tab sharing work straight away.
+
 ## Tech stack
 
 | Part | Technology |
