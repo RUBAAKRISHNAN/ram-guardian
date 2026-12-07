@@ -1,0 +1,29 @@
+{
+  "name": "ram-guardian",
+  "version": "0.1.0",
+  "private": true,
+  "description": "RAM Guardian - browser resource management and workspace sharing platform",
+  "workspaces": [
+    "packages/shared",
+    "apps/extension",
+    "apps/server"
+  ],
+  "scripts": {
+    "build:shared": "npm run build -w @ram-guardian/shared",
+    "build": "npm run build:shared && npm run build -w @ram-guardian/extension && npm run build -w @ram-guardian/server",
+    "dev:extension": "npm run build:shared && npm run dev -w @ram-guardian/extension",
+    "dev:server": "npm run build:shared && npm run dev -w @ram-guardian/server",
+    "typecheck": "npm run build:shared && npm run typecheck -w @ram-guardian/shared && npm run typecheck -w @ram-guardian/extension && npm run typecheck -w @ram-guardian/server",
+    "test": "npm run build:shared && npm run test -w @ram-guardian/shared && npm run test -w @ram-guardian/extension && npm run test -w @ram-guardian/server",
+    "test:e2e": "npm run build -w @ram-guardian/extension && npm run test:e2e -w @ram-guardian/extension",
+    "db:generate": "npm run db:generate -w @ram-guardian/server",
+    "db:migrate": "npm run db:migrate -w @ram-guardian/server",
+    "icons": "node scripts/generate-icons.mjs"
+  },
+  "devDependencies": {
+    "drizzle-orm": "0.36.4"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

@@ -1,0 +1,39 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    color-scheme: dark;
+  }
+  html,
+  body {
+    @apply bg-ink-950 text-fg font-sans antialiased;
+    font-size: 14px;
+  }
+  ::selection {
+    @apply bg-accent/30;
+  }
+  *:focus-visible {
+    @apply outline-none ring-2 ring-accent/60 ring-offset-0;
+  }
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-thumb {
+    @apply bg-ink-600 rounded-full border-2 border-solid border-ink-950;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+}
+
+@layer components {
+  .label {
+    @apply text-2xs font-medium uppercase tracking-wider text-fg-subtle;
+  }
+  .num {
+    font-variant-numeric: tabular-nums;
+  }
+}
