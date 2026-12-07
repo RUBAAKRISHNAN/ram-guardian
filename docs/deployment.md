@@ -43,7 +43,7 @@ $env:VITE_DEFAULT_SERVER_URL = "https://<service>.onrender.com"; npm run build
 ```
 
 Check that `apps/extension/dist/manifest.json` lists `https://<service>.onrender.com/*` under `host_permissions`
-and no localhost entry. Then zip the contents of `apps/extension/dist` for the Chrome Web Store
+and no localhost entry. Then run `npm run package:extension` to create the release zip for GitHub Releases or a store
 ([chrome-web-store.md](chrome-web-store.md)).
 
 Profiles that already have the extension keep their saved **Server URL**. Change it in **Settings → Sharing preferences**,

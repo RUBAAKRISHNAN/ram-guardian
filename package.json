@@ -19,6 +19,7 @@
     "test:e2e:sharing": "npm run build:shared && npm run build -w @ram-guardian/extension && npm run test:e2e:sharing -w @ram-guardian/extension",
     "test:integration:postgres": "npm run build:shared && npm run test:integration:postgres -w @ram-guardian/server",
     "test:integration": "npm run test:e2e:sharing && npm run test:integration:postgres",
+    "package:extension": "node scripts/package-extension.mjs",
     "test:release-live": "npm run build && node scripts/release-scenarios.mjs",
     "test:release-live:chrome": "npm run build && node scripts/release-scenarios.mjs --chrome",
     "db:generate": "npm run db:generate -w @ram-guardian/server",

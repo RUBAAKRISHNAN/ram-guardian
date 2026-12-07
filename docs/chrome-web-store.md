@@ -6,10 +6,11 @@
 npm run build
 ```
 
-Zip the **contents** of `apps/extension/dist` (manifest.json at the zip root). On Windows PowerShell:
+Zip the **contents** of `apps/extension/dist` (manifest.json at the zip root) with the packaging script. Do not use
+PowerShell's `Compress-Archive`: it writes `\` path separators that break the zip outside Windows.
 
 ```powershell
-Compress-Archive -Path apps/extension/dist/* -DestinationPath ram-guardian-extension.zip -Force
+npm run package:extension
 ```
 
 Before building for the store:
