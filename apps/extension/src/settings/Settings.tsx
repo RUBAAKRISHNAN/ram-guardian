@@ -25,6 +25,14 @@ function Row({ title, description, children }: { title: string; description?: Re
   );
 }
 
+function serverPermissionPattern(value: string): string {
+  const url = new URL(value);
+  if (url.protocol !== 'https:' && !['localhost', '127.0.0.1'].includes(url.hostname)) {
+    throw new Error('Use HTTPS for remote servers; HTTP is allowed only on localhost');
+  }
+  return `${url.protocol}//${url.hostname}/*`;
+}
+
 export function Settings() {
   const { data, error, refresh } = useSnapshot();
   const domainRules = useStorageValue<Record<string, DomainRule>>('domainRules', {});
@@ -36,6 +44,7 @@ export function Settings() {
   const [downloadsGranted, setDownloadsGranted] = useState(false);
   const [confirmClear, setConfirmClear] = useState(false);
   const [serverUrl, setServerUrl] = useState('');
+  const [serverAccessGranted, setServerAccessGranted] = useState(false);
   const [profileLabel, setProfileLabel] = useState('');
 
   useEffect(() => {
@@ -48,6 +57,18 @@ export function Settings() {
     if (!INACTIVITY_PRESETS.includes(data.settings.inactivityMinutes as (typeof INACTIVITY_PRESETS)[number])) setCustom(String(data.settings.inactivityMinutes));
     // Only initialise form fields once per load.
   }, [data === null]);
+  useEffect(() => {
+    let active = true;
+    try {
+      const pattern = serverPermissionPattern(serverUrl);
+      void chrome.permissions.contains({ origins: [pattern] }).then((granted) => active && setServerAccessGranted(granted));
+    } catch {
+      setServerAccessGranted(false);
+    }
+    return () => {
+      active = false;
+    };
+  }, [serverUrl]);
   useEffect(() => {
     if (!auth) return setDevices(null);
     api.listDevices().then(
@@ -336,6 +357,24 @@ export function Settings() {
                   }
                 }}
               />
+              {!serverAccessGranted && (
+                <Button
+                  className="mt-2"
+                  size="sm"
+                  onClick={async () => {
+                    try {
+                      const pattern = serverPermissionPattern(serverUrl);
+                      const granted = await chrome.permissions.request({ origins: [pattern] });
+                      setServerAccessGranted(granted);
+                      if (!granted) toast.show('Server access was not granted');
+                    } catch (e) {
+                      toast.error(e instanceof Error ? e.message : 'Could not request server access');
+                    }
+                  }}
+                >
+                  Grant server access
+                </Button>
+              )}
             </div>
           </div>
         </Card>

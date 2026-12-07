@@ -3,6 +3,7 @@ import { migrate } from 'drizzle-orm/node-postgres/migrator';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import pg from 'pg';
+import { describeError } from '../utils/logger.js';
 
 /** Applies pending SQL migrations from apps/server/drizzle. Run with `npm run db:migrate`. */
 async function main(): Promise<void> {
@@ -21,6 +22,6 @@ async function main(): Promise<void> {
 }
 
 main().catch((err: unknown) => {
-  console.error('Migration failed:', err instanceof Error ? err.message : err);
+  console.error('Migration failed:', describeError(err));
   process.exit(1);
 });

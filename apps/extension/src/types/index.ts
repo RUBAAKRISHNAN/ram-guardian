@@ -45,7 +45,8 @@ export const DEFAULT_SETTINGS: Settings = {
   protectAudible: true,
   gamingMode: false,
   pressureNotifications: true,
-  serverUrl: 'http://localhost:4000',
+  // Local builds talk to the development API. Release builds set VITE_DEFAULT_SERVER_URL (HTTPS, checked in manifest.config.ts).
+  serverUrl: import.meta.env.VITE_DEFAULT_SERVER_URL || 'http://localhost:4000',
   defaultShareExpiryMinutes: 15,
   offerShareAndSleep: true,
   cloudAnalytics: false,
@@ -160,6 +161,14 @@ export interface AuthState {
   deviceId: string | null;
 }
 
+export interface ShareSleepTransfer {
+  id: string;
+  sourceTabIds: number[];
+  expiresAt: string;
+  offerSleep: boolean;
+  status: 'waiting' | 'offer' | 'received' | 'managed' | 'dismissed' | 'expired' | 'revoked';
+}
+
 export interface Snapshot {
   tabs: TabView[];
   settings: Settings;
@@ -187,6 +196,9 @@ export type Message =
   | { type: 'unloadTabs'; tabIds: number[]; confirmed: boolean }
   | { type: 'closeTabs'; tabIds: number[]; confirmed: boolean }
   | { type: 'focusTab'; tabId: number }
+  | { type: 'trackShareTransfer'; transfer: Omit<ShareSleepTransfer, 'status'> }
+  | { type: 'manageShareOriginals'; transferId: string }
+  | { type: 'dismissShareOffer'; transferId: string }
   | { type: 'hostAccessChanged' };
 
 export type MessageResponse<T = unknown> = { ok: true; data: T } | { ok: false; error: string; needsConfirmation?: boolean };

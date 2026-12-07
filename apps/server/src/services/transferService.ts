@@ -220,10 +220,14 @@ export class TransferService {
         .select()
         .from(transferSessions)
         .where(and(eq(transferSessions.id, id), eq(transferSessions.senderUserId, userId)))
-        .limit(1);
+        .limit(1)
+        .for('update');
       if (!row) throw notFound('Transfer not found');
       if (effectiveStatus(row) !== 'pending') throw conflict('not_pending', `Transfer is already ${effectiveStatus(row)}`);
-      await tx.update(transferSessions).set({ status: 'revoked' }).where(eq(transferSessions.id, id));
+      await tx
+        .update(transferSessions)
+        .set({ status: 'revoked' })
+        .where(and(eq(transferSessions.id, id), eq(transferSessions.senderUserId, userId), eq(transferSessions.status, 'pending')));
       await tx.delete(sharedTabs).where(eq(sharedTabs.transferId, id));
     });
   }

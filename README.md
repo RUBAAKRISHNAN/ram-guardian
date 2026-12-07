@@ -66,13 +66,13 @@ Optional: open **Settings → Permissions & privacy → Website access → Grant
 
 ## Run the backend (cloud features)
 
-1. Create a database and user:
+1. Create a dedicated, non-superuser development role and database (`ram_guardian_dev`). Keep it separate from the integration-test database (`ram_guardian_test`) and from any other project's database:
 
    ```bash
-   psql -U postgres -c "CREATE USER ram_guardian WITH PASSWORD 'change-me';" -c "CREATE DATABASE ram_guardian OWNER ram_guardian;"
+   psql -U postgres -c "CREATE ROLE ram_guardian_dev_user LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE PASSWORD 'choose-a-strong-password';" -c "CREATE DATABASE ram_guardian_dev OWNER ram_guardian_dev_user;" -c "REVOKE CONNECT, TEMPORARY ON DATABASE ram_guardian_dev FROM PUBLIC;"
    ```
 
-2. Configure: copy `apps/server/.env.example` to `apps/server/.env` and set `DATABASE_URL` and `SHARE_CODE_PEPPER`.
+2. Configure: copy `apps/server/.env.example` to `apps/server/.env` and set `DATABASE_URL` (pointing at `ram_guardian_dev`) and `SHARE_CODE_PEPPER` (generate it; the command is in the example file). `.env` is gitignored; never commit it.
 3. Apply migrations and start:
 
    ```bash
@@ -83,7 +83,9 @@ Optional: open **Settings → Permissions & privacy → Website access → Grant
    npm run dev:server
    ```
 
-The API listens on `http://localhost:4000`. In the extension, **Settings → Sharing preferences → Server URL** points at it (default `http://localhost:4000`). Sign in from **Share Center** or **Settings** in every profile you want to share between.
+The API listens on `http://localhost:4000` (override with `PORT`). `GET /api/health` returns `503` when the database is unreachable. In the extension, **Settings → Sharing preferences → Server URL** points at it (default `http://localhost:4000`). Localhost access is declared for the default server; for a remote HTTPS server, save its URL and use **Grant server access**. Sign in from **Share Center** or **Settings** in every profile you want to share between.
+
+The QR opens a receiving page that validates the code format and offers a link into RAM Guardian. The extension then verifies the transfer with the server, shows a preview, and requires explicit confirmation before opening selected tabs. If the link cannot open the extension, enter the displayed code manually.
 
 ## Tests
 
@@ -103,13 +105,44 @@ npm run test:e2e
 
 Builds the extension and drives the real extension in Chromium with Playwright. Details: [docs/testing.md](docs/testing.md).
 
+The cross-profile integration test launches two isolated Chromium user-data contexts and a reachable PGlite-backed API:
+
+```bash
+npm run test:e2e:sharing
+```
+
+These are simulated profiles, not two independently installed Chrome profiles. For a live PostgreSQL integration test, use a dedicated database with `test` in its name and set `RAM_GUARDIAN_TEST_DATABASE_URL`:
+
+```powershell
+$env:RAM_GUARDIAN_TEST_DATABASE_URL = "postgres://user:password@localhost:5432/ram_guardian_test"
+npm run test:integration:postgres
+```
+
+Run the isolated-browser sharing and live PostgreSQL integration checks together with:
+
+```bash
+npm run test:integration
+```
+
+Release scenarios against the real development backend and the `ram_guardian_dev` database (two Chromium profiles; covers sign-in, protection, workspaces, transfers, QR, Share & Sleep, worker restart, backend down/up and offline):
+
+```bash
+npm run test:release-live
+```
+
+The PostgreSQL test requires `RAM_GUARDIAN_TEST_DATABASE_URL`. Without it, Vitest reports that test as skipped and no real-database verification has occurred.
+
 ## Production build
 
 ```bash
 npm run build
 ```
 
-- Extension: `apps/extension/dist` — zip its contents for the Chrome Web Store ([docs/chrome-web-store.md](docs/chrome-web-store.md)).
+- Extension: `apps/extension/dist` — zip its contents for the Chrome Web Store ([docs/chrome-web-store.md](docs/chrome-web-store.md)). A plain build defaults to the local development API (`http://localhost:4000`). For a release, set the production API origin at build time; it must be HTTPS and replaces the localhost host permission:
+
+  ```powershell
+  $env:VITE_DEFAULT_SERVER_URL = "https://api.your-domain.example"; npm run build
+  ```
 - Server: `apps/server/dist/server.js` (+ `dist/database/migrate.js`). Run `node dist/database/migrate.js` then `npm start -w @ram-guardian/server` with `NODE_ENV=production`, behind HTTPS. Deployment checklist: [docs/security.md](docs/security.md#deployment-checklist).
 
 ## Documentation

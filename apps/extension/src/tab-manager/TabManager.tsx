@@ -172,8 +172,8 @@ export function TabManager({ compact = false }: { compact?: boolean }) {
         </div>
 
         {ids.length > 0 && (
-          <div className="flex flex-wrap items-center gap-1.5 border-b border-line bg-ink-850 px-4 py-2">
-            <span className="mr-1 text-xs text-fg-muted">{ids.length} selected</span>
+          <div className="flex animate-fade-in flex-wrap items-center gap-1.5 border-b border-accent/20 bg-accent/[0.04] px-4 py-2.5">
+            <span className="mr-1 rounded-full bg-accent/15 px-2 py-0.5 text-xs font-medium text-accent">{ids.length} selected</span>
             <Button size="sm" disabled={busy} icon={<ShieldCheck className="h-3.5 w-3.5" />} onClick={() => setRule(ids, 'protected')}>
               Protect
             </Button>
@@ -218,7 +218,7 @@ export function TabManager({ compact = false }: { compact?: boolean }) {
             </div>
             {windows.map(([windowId, list], wi) => (
               <div key={windowId}>
-                {windows.length > 1 && <div className="label border-t border-line bg-ink-850 px-4 py-1.5">Window {wi + 1}</div>}
+                {windows.length > 1 && <div className="label border-t border-line bg-white/[0.02] px-4 py-2">Window {wi + 1}</div>}
                 <ul className="divide-y divide-line border-t border-line">
                   {list.map((tab) => (
                     <TabRow key={tab.id} tab={tab} compact={compact} selected={selected.has(tab.id)} onSelect={(on) => toggle(tab.id, on)} menu={rowMenu(tab)} />
@@ -321,12 +321,19 @@ function TabRow({
   menu: Parameters<typeof Dropdown>[0]['items'];
 }) {
   return (
-    <li className={cx('group flex items-center gap-3 px-4 py-2.5 transition-colors hover:bg-ink-850', selected && 'bg-accent/5')}>
+    <li
+      className={cx(
+        'group relative flex items-center gap-3 px-4 py-2.5 transition-colors hover:bg-white/[0.03]',
+        selected && 'bg-accent/[0.06] shadow-[inset_2px_0_0_0_#22d3ee]',
+      )}
+    >
       <Checkbox label={`Select ${tab.title}`} checked={selected} onChange={onSelect} />
-      <Favicon url={tab.favIconUrl} />
+      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-line bg-white/[0.03]">
+        <Favicon url={tab.favIconUrl} />
+      </span>
       <button className="min-w-0 flex-1 text-left" onClick={() => void send({ type: 'focusTab', tabId: tab.id })} title={tab.reason}>
         <div className="flex items-center gap-2">
-          <span className="truncate text-sm text-fg">{tab.title}</span>
+          <span className="truncate text-sm font-medium text-fg group-hover:text-white">{tab.title}</span>
           {tab.pinned && <Badge>Pinned</Badge>}
           {tab.audible && <Badge tone="accent">Audio</Badge>}
           {tab.rule === 'allow' && <Badge tone="blue">Allowed</Badge>}
@@ -334,7 +341,7 @@ function TabRow({
         <div className="truncate text-xs text-fg-subtle">{compact ? hostnameOf(tab.url) ?? tab.url : tab.url}</div>
         {!compact && <div className="truncate text-2xs text-fg-subtle/80">{tab.reason}</div>}
       </button>
-      {!compact && <span className="num w-16 shrink-0 text-right text-xs text-fg-subtle">{tab.active ? '—' : formatDuration(tab.idleMs)}</span>}
+      {!compact && <span className="num hidden w-16 shrink-0 text-right text-xs text-fg-subtle sm:inline">{tab.active ? '—' : formatDuration(tab.idleMs)}</span>}
       <StateBadge state={tab.state} />
       <Dropdown trigger={<Button variant="ghost" size="sm" aria-label="Tab actions" className="!px-1.5" icon={<MoreHorizontal className="h-4 w-4" />} />} items={menu} />
     </li>

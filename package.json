@@ -1,6 +1,6 @@
 {
   "name": "ram-guardian",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "description": "RAM Guardian - browser resource management and workspace sharing platform",
   "workspaces": [
@@ -15,13 +15,17 @@
     "dev:server": "npm run build:shared && npm run dev -w @ram-guardian/server",
     "typecheck": "npm run build:shared && npm run typecheck -w @ram-guardian/shared && npm run typecheck -w @ram-guardian/extension && npm run typecheck -w @ram-guardian/server",
     "test": "npm run build:shared && npm run test -w @ram-guardian/shared && npm run test -w @ram-guardian/extension && npm run test -w @ram-guardian/server",
-    "test:e2e": "npm run build -w @ram-guardian/extension && npm run test:e2e -w @ram-guardian/extension",
+    "test:e2e": "npm run build:shared && npm run build -w @ram-guardian/extension && npm run test:e2e -w @ram-guardian/extension",
+    "test:e2e:sharing": "npm run build:shared && npm run build -w @ram-guardian/extension && npm run test:e2e:sharing -w @ram-guardian/extension",
+    "test:integration:postgres": "npm run build:shared && npm run test:integration:postgres -w @ram-guardian/server",
+    "test:integration": "npm run test:e2e:sharing && npm run test:integration:postgres",
+    "test:release-live": "npm run build && node scripts/release-scenarios.mjs",
     "db:generate": "npm run db:generate -w @ram-guardian/server",
     "db:migrate": "npm run db:migrate -w @ram-guardian/server",
     "icons": "node scripts/generate-icons.mjs"
   },
   "devDependencies": {
-    "drizzle-orm": "0.36.4"
+    "drizzle-orm": "^0.45.4"
   },
   "engines": {
     "node": ">=20"

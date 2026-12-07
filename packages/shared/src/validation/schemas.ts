@@ -86,7 +86,7 @@ export const optimizationEventSchema = z.object({
   eventType: z.enum(OPTIMIZATION_EVENT_TYPES),
   timestamp: z.string().datetime(),
   /** Aggregate metadata only: counts, mode names. Never URLs or titles. */
-  metadata: z.record(z.union([z.string().max(100), z.number(), z.boolean()])).default({}),
+  metadata: z.record(z.string(), z.union([z.string().max(100), z.number(), z.boolean()])).default({}),
 });
 
 export const optimizationEventBatchSchema = z.object({

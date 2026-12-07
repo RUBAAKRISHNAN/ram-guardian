@@ -1,7 +1,7 @@
 import type { ErrorRequestHandler, RequestHandler } from 'express';
 import { ZodError } from 'zod';
 import { HttpError } from '../utils/httpError.js';
-import { logger } from '../utils/logger.js';
+import { describeError, logger } from '../utils/logger.js';
 
 export const notFoundHandler: RequestHandler = (_req, res) => {
   res.status(404).json({ error: { code: 'not_found', message: 'Route not found' } });
@@ -28,6 +28,6 @@ export const errorHandler: ErrorRequestHandler = (err, req, res, _next) => {
     res.status(status).json({ error: { code: 'bad_request', message: status === 413 ? 'Request body too large' : 'Malformed request body' } });
     return;
   }
-  logger.error('Unhandled error', { path: req.path, method: req.method, error: err instanceof Error ? err.message : String(err) });
+  logger.error('Unhandled error', { path: req.path, method: req.method, error: describeError(err) });
   res.status(500).json({ error: { code: 'internal_error', message: 'Something went wrong' } });
 };

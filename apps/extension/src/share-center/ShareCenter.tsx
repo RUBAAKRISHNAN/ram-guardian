@@ -7,6 +7,7 @@ import { useRoute } from '../hooks/useRoute';
 import { HistoryPanel } from './HistoryPanel';
 import { ReceivePanel } from './ReceivePanel';
 import { SendPanel } from './SendPanel';
+import { ShareSleepOffers } from './ShareSleepOffers';
 
 type Tab = 'send' | 'receive' | 'history';
 
@@ -30,7 +31,8 @@ export function ShareCenter() {
 
   return (
     <div className="space-y-4">
-      <div className="inline-flex rounded-lg border border-line bg-ink-900 p-1" role="tablist">
+      <ShareSleepOffers />
+      <div className="inline-flex max-w-full overflow-x-auto rounded-xl border border-line bg-ink-900/80 p-1" role="tablist">
         {(
           [
             ['send', 'Send tabs', Send],
@@ -44,8 +46,8 @@ export function ShareCenter() {
             aria-selected={tab === value}
             onClick={() => setTab(value)}
             className={cx(
-              'flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors',
-              tab === value ? 'bg-ink-700 text-fg' : 'text-fg-muted hover:text-fg',
+              'flex shrink-0 items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-medium transition-all',
+              tab === value ? 'bg-accent/15 text-fg shadow-[inset_0_0_0_1px_rgba(34,211,238,0.25)]' : 'text-fg-muted hover:bg-white/[0.04] hover:text-fg',
             )}
           >
             <Icon className="h-3.5 w-3.5" />

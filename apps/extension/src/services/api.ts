@@ -47,10 +47,13 @@ export async function setAuth(auth: AuthState | null): Promise<void> {
   else await chrome.storage.local.remove('auth');
 }
 
-async function request<T>(path: string, init: { method?: string; body?: unknown; auth?: boolean } = {}): Promise<T> {
+/** `token` overrides the stored session, for calls made during sign-in before the session is saved. */
+async function request<T>(path: string, init: { method?: string; body?: unknown; auth?: boolean; token?: string } = {}): Promise<T> {
   const headers: Record<string, string> = { Accept: 'application/json' };
   if (init.body !== undefined) headers['Content-Type'] = 'application/json';
-  if (init.auth !== false) {
+  if (init.token) {
+    headers.Authorization = `Bearer ${init.token}`;
+  } else if (init.auth !== false) {
     const auth = await getAuth();
     if (!auth) throw new ApiError('Sign in to use cloud features', 401, 'unauthenticated');
     headers.Authorization = `Bearer ${auth.token}`;
@@ -85,8 +88,8 @@ export const api = {
   logout: () => request<void>('/api/auth/logout', { method: 'POST' }),
   me: () => request<{ user: PublicUser }>('/api/users/me'),
 
-  registerDevice: (deviceName: string, profileLabel: string) =>
-    request<{ device: Device }>('/api/devices', { method: 'POST', body: { deviceName, profileLabel } }),
+  registerDevice: (deviceName: string, profileLabel: string, token?: string) =>
+    request<{ device: Device }>('/api/devices', { method: 'POST', body: { deviceName, profileLabel }, token }),
   listDevices: () => request<{ items: Device[] }>('/api/devices'),
   deleteDevice: (id: string) => request<void>(`/api/devices/${id}`, { method: 'DELETE' }),
 
@@ -99,7 +102,7 @@ export const api = {
     request<{ claim: ClaimResult }>(`/api/transfers/${id}/claim`, { method: 'POST', body: { code, deviceId, tabIds } }),
   revokeTransfer: (id: string) => request<void>(`/api/transfers/${id}`, { method: 'DELETE' }),
 
-  listWorkspaces: () => request<{ items: WorkspaceListItem[] }>('/api/workspaces?pageSize=100'),
+  listWorkspaces: (page = 1) => request<Paginated<WorkspaceListItem>>(`/api/workspaces?page=${page}&pageSize=100`),
   getWorkspace: (id: string) => request<{ workspace: Workspace }>(`/api/workspaces/${id}`),
   createWorkspace: (name: string, tabs: TabPayload[]) =>
     request<{ workspace: Workspace }>('/api/workspaces', { method: 'POST', body: { name, tabs } }),

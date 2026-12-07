@@ -1,5 +1,5 @@
 import { useCallback } from 'react';
-import { api, setAuth } from '../services/api';
+import { api, ApiError, setAuth } from '../services/api';
 import type { AuthState, Settings } from '../types';
 import { DEFAULT_SETTINGS } from '../types';
 import { useStorageValue } from './useStorage';
@@ -10,11 +10,22 @@ function deviceName(): string {
   return `Chrome on ${os}`;
 }
 
+/**
+ * Registers this profile's device with the new session token before saving the session, so the UI never shows
+ * "signed in" while device registration is still in flight (closing the page then would leave no device).
+ * If registration fails the session is still saved without a device; ensureDevice() retries later.
+ */
 async function completeSignIn(res: Awaited<ReturnType<typeof api.login>>): Promise<void> {
-  await setAuth({ token: res.token, expiresAt: res.expiresAt, user: res.user, deviceId: null });
+  const session = { token: res.token, expiresAt: res.expiresAt, user: res.user };
   const { settings } = (await chrome.storage.local.get('settings')) as { settings?: Settings };
-  const { device } = await api.registerDevice(deviceName(), settings?.profileLabel ?? DEFAULT_SETTINGS.profileLabel);
-  await setAuth({ token: res.token, expiresAt: res.expiresAt, user: res.user, deviceId: device.id });
+  try {
+    const { device } = await api.registerDevice(deviceName(), settings?.profileLabel ?? DEFAULT_SETTINGS.profileLabel, res.token);
+    await setAuth({ ...session, deviceId: device.id });
+  } catch (err) {
+    // A rejected token is not a session worth keeping; anything else (offline, server error) is recoverable.
+    if (!(err instanceof ApiError && err.status === 401)) await setAuth({ ...session, deviceId: null });
+    throw err;
+  }
 }
 
 export function useAuth() {

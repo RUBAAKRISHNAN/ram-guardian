@@ -1,5 +1,5 @@
 import { EXPIRATION_MINUTES, formatShareCode, isSafeUrl, type CreatedTransfer, type TabPayload } from '@ram-guardian/shared';
-import { Ban, Check, Copy, Layers, Moon, QrCode, Send, Timer } from 'lucide-react';
+import { Ban, Copy, Layers, QrCode, Send, Timer } from 'lucide-react';
 import QRCode from 'qrcode';
 import { useEffect, useMemo, useState } from 'react';
 import { Favicon } from '../components/common';
@@ -11,18 +11,16 @@ import { useStorageValue } from '../hooks/useStorage';
 import { api } from '../services/api';
 import { send } from '../services/messaging';
 import { collectTabs } from '../services/tabs';
-import type { LocalWorkspace, ManageResult } from '../types';
+import { DEFAULT_SETTINGS, type LocalWorkspace, type ShareSleepTransfer } from '../types';
 import { formatRelative } from '../utils/format';
-import { summarizeResults } from '../utils/results';
 
 const EXPIRY_LABEL: Record<number, string> = { 5: '5 minutes', 15: '15 minutes', 60: '1 hour', 360: '6 hours', 1440: '24 hours' };
-const STATUS_POLL_MS = 4_000;
-
 export function SendPanel({ preselected, preselectedWorkspace }: { preselected: number[]; preselectedWorkspace: string }) {
   const { data, error, refresh } = useSnapshot();
   const { ensureDevice } = useAuth();
   const toast = useToast();
   const workspaces = useStorageValue<LocalWorkspace[]>('workspaces', []);
+  const shareSleepTransfers = useStorageValue<ShareSleepTransfer[]>('shareSleepTransfers', []);
   const [selected, setSelected] = useState<Set<number>>(new Set(preselected));
   const [workspaceId, setWorkspaceId] = useState(preselectedWorkspace);
   const [expiry, setExpiry] = useState<number>(data?.settings.defaultShareExpiryMinutes ?? 15);
@@ -30,7 +28,6 @@ export function SendPanel({ preselected, preselectedWorkspace }: { preselected: 
   const [busy, setBusy] = useState(false);
   const [transfer, setTransfer] = useState<(CreatedTransfer & { sourceTabIds: number[] }) | null>(null);
   const [qr, setQr] = useState<string | null>(null);
-  const [sleepOffer, setSleepOffer] = useState(false);
 
   useEffect(() => {
     if (data) setExpiry((e) => (EXPIRATION_MINUTES as readonly number[]).includes(e) ? e : data.settings.defaultShareExpiryMinutes);
@@ -43,38 +40,26 @@ export function SendPanel({ preselected, preselectedWorkspace }: { preselected: 
   }, [shareable]);
   const windows = useMemo(() => [...new Set(shareable.map((t) => t.windowId))], [shareable]);
 
-  // Live status for the active transfer: claimed / revoked / expired.
-  useEffect(() => {
-    if (!transfer || transfer.status !== 'pending') return;
-    const timer = setInterval(async () => {
-      try {
-        const { transfer: latest } = await api.getTransfer(transfer.id);
-        if (latest.status !== transfer.status) {
-          setTransfer((t) => (t ? { ...t, ...latest } : t));
-          if (latest.status === 'claimed') {
-            toast.success(`Tabs received${latest.receiverDeviceName ? ` on ${latest.receiverDeviceName}` : ''}`);
-            if (data?.settings.offerShareAndSleep && transfer.sourceTabIds.length) setSleepOffer(true);
-          }
-        }
-      } catch {
-        // Transient network errors: try again on the next interval.
-      }
-    }, STATUS_POLL_MS);
-    return () => clearInterval(timer);
-  }, [transfer, data, toast]);
-
   useEffect(() => {
     if (!transfer) return setQr(null);
     chrome.storage.local.get('settings').then(({ settings }) => {
-      const base = ((settings as { serverUrl?: string } | undefined)?.serverUrl ?? 'http://localhost:4000').replace(/\/+$/, '');
-      // The code is in the fragment so it never reaches server logs when the QR is opened.
-      return QRCode.toDataURL(`${base}/receive#code=${formatShareCode(transfer.code)}`, {
+      const base = ((settings as { serverUrl?: string } | undefined)?.serverUrl || DEFAULT_SETTINGS.serverUrl).replace(/\/+$/, '');
+      const extensionId = encodeURIComponent(chrome.runtime.id);
+      // The code stays in the fragment; the extension id lets the landing page deep-link back.
+      return QRCode.toDataURL(`${base}/receive?extensionId=${extensionId}#code=${formatShareCode(transfer.code)}`, {
         margin: 1,
         width: 220,
         color: { dark: '#0a1224', light: '#e6edf9' },
       });
-    }).then(setQr, () => setQr(null));
-  }, [transfer]);
+    }).then(
+      setQr,
+      (error: unknown) => {
+        console.error('[RAM Guardian] Could not generate sharing QR code:', error);
+        toast.error('Could not generate the QR code. You can still copy and enter the sharing code.');
+        setQr(null);
+      },
+    );
+  }, [transfer, toast]);
 
   if (error) return <ErrorState message={error} onRetry={refresh} />;
   if (!data) return <Spinner />;
@@ -84,7 +69,8 @@ export function SendPanel({ preselected, preselectedWorkspace }: { preselected: 
       if (workspaceId) {
         const ws = workspaces?.find((w) => w.id === workspaceId);
         if (!ws) throw new Error('Workspace not found');
-        setPending({ payload: ws.tabs.map((t, i) => ({ ...t, position: i })), skipped: 0, sourceTabIds: [] });
+        const sourceTabIds = (data?.tabs ?? []).filter((tab) => ws.tabs.some((saved) => saved.url === tab.url)).map((tab) => tab.id);
+        setPending({ payload: ws.tabs.map((t, i) => ({ ...t, position: i })), skipped: 0, sourceTabIds });
       } else {
         const ids = [...selected];
         const { payload, skipped } = await collectTabs(ids);
@@ -103,6 +89,19 @@ export function SendPanel({ preselected, preselectedWorkspace }: { preselected: 
       const deviceId = await ensureDevice();
       const { transfer: created } = await api.createTransfer(deviceId, expiry, pending.payload);
       setTransfer({ ...created, sourceTabIds: pending.sourceTabIds });
+      try {
+        await send({
+          type: 'trackShareTransfer',
+          transfer: {
+            id: created.id,
+            sourceTabIds: pending.sourceTabIds,
+            expiresAt: created.expiresAt,
+            offerSleep: data?.settings.offerShareAndSleep ?? false,
+          },
+        });
+      } catch (error) {
+        toast.error(`Transfer created, but background status tracking could not start: ${error instanceof Error ? error.message : 'unknown error'}`);
+      }
       setPending(null);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : 'Could not create transfer');
@@ -122,17 +121,6 @@ export function SendPanel({ preselected, preselectedWorkspace }: { preselected: 
     }
   };
 
-  const shareAndSleep = async () => {
-    if (!transfer) return;
-    setSleepOffer(false);
-    try {
-      const results = await send<ManageResult[]>({ type: 'pauseTabs', tabIds: transfer.sourceTabIds });
-      toast.success(summarizeResults(results));
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'Could not manage the original tabs');
-    }
-  };
-
   const toggle = (id: number, on: boolean) =>
     setSelected((s) => {
       const n = new Set(s);
@@ -148,7 +136,14 @@ export function SendPanel({ preselected, preselectedWorkspace }: { preselected: 
 
   if (transfer) {
     const expired = new Date(transfer.expiresAt).getTime() < Date.now();
-    const status = transfer.status === 'pending' && expired ? 'expired' : transfer.status;
+    const observed = shareSleepTransfers?.find((item) => item.id === transfer.id);
+    const observedStatus =
+      observed?.status === 'offer' || observed?.status === 'received' || observed?.status === 'managed' || observed?.status === 'dismissed'
+        ? 'claimed'
+        : observed?.status === 'expired' || observed?.status === 'revoked'
+          ? observed.status
+          : undefined;
+    const status = transfer.status === 'pending' ? (observedStatus ?? (expired ? 'expired' : 'pending')) : transfer.status;
     return (
       <div className="grid gap-4 lg:grid-cols-[1fr_auto]">
         <Card>
@@ -193,26 +188,6 @@ export function SendPanel({ preselected, preselectedWorkspace }: { preselected: 
                 New transfer
               </Button>
             </div>
-            {sleepOffer && (
-              <div className="rounded-lg border border-line-strong bg-ink-850 p-3">
-                <div className="flex items-start gap-2.5">
-                  <Moon className="mt-0.5 h-4 w-4 text-accent" />
-                  <div className="flex-1 text-xs text-fg-muted">
-                    <div className="mb-1 text-sm font-medium text-fg">Share &amp; Sleep</div>
-                    The tabs arrived. Pause background activity in the {transfer.sourceTabIds.length} original tab(s) here? They stay open; nothing is
-                    closed or unloaded.
-                    <div className="mt-2 flex gap-2">
-                      <Button size="sm" variant="primary" icon={<Check className="h-3.5 w-3.5" />} onClick={shareAndSleep}>
-                        Pause originals
-                      </Button>
-                      <Button size="sm" variant="ghost" onClick={() => setSleepOffer(false)}>
-                        Keep running
-                      </Button>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            )}
           </div>
         </Card>
         <Card className="flex items-center justify-center p-4">

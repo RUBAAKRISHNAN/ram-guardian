@@ -104,6 +104,27 @@ describe('preview and claim', () => {
     expect(results.map((r) => r.status).sort()).toEqual([200, 409, 409]);
   });
 
+  it('does not let a concurrent revoke overwrite a successful claim', async () => {
+    const t = await createTransfer();
+    const ids = (await lookup(t.code)).body.preview.tabs.map((x: { id: string }) => x.id);
+    const [claimed, revoked] = await Promise.all([
+      claim(t.id, t.code, ids),
+      request(app).delete(`/api/transfers/${t.id}`).set(sender.auth),
+    ]);
+    const [row] = await db.select().from(transferSessions).where(eq(transferSessions.id, t.id));
+
+    if (claimed.status === 200) {
+      expect(revoked.status).toBe(409);
+      expect(row!.status).toBe('claimed');
+      expect(await db.select().from(sharedTabs).where(eq(sharedTabs.transferId, t.id))).toHaveLength(3);
+    } else {
+      expect(claimed.status).toBe(410);
+      expect(revoked.status).toBe(204);
+      expect(row!.status).toBe('revoked');
+      expect(await db.select().from(sharedTabs).where(eq(sharedTabs.transferId, t.id))).toHaveLength(0);
+    }
+  });
+
   it('a wrong code for a real transfer id is rejected', async () => {
     const t = await createTransfer();
     const ids = (await lookup(t.code)).body.preview.tabs.map((x: { id: string }) => x.id);

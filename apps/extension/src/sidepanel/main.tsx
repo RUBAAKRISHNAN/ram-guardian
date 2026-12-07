@@ -11,7 +11,7 @@ import { TabManager } from '../tab-manager/TabManager';
 function SidePanel() {
   return (
     <div className="min-h-screen">
-      <header className="sticky top-0 z-30 flex items-center justify-between border-b border-line bg-ink-950/95 px-3 py-2.5 backdrop-blur">
+      <header className="sticky top-0 z-30 flex items-center justify-between border-b border-line bg-ink-950/85 bg-gradient-to-r from-accent/[0.07] via-transparent to-accent-violet/[0.07] px-3 py-2.5 backdrop-blur-xl">
         <Brand compact />
         <IconButton label="Open full dashboard" icon={<LayoutDashboard className="h-4 w-4" />} onClick={() => openDashboard('tabs')} />
       </header>

@@ -1,7 +1,7 @@
 import { createApp } from './app.js';
 import { loadConfig } from './config/env.js';
 import { createDatabase, createPool } from './database/client.js';
-import { logger } from './utils/logger.js';
+import { describeError, logger } from './utils/logger.js';
 
 const MAINTENANCE_INTERVAL_MS = 5 * 60_000;
 
@@ -17,7 +17,7 @@ async function main(): Promise<void> {
     services.transfers
       .maintenance()
       .then((r) => (r.expired || r.purged) && logger.info('transfer maintenance', r))
-      .catch((err: unknown) => logger.error('maintenance failed', { error: err instanceof Error ? err.message : String(err) }));
+      .catch((err: unknown) => logger.error('maintenance failed', { error: describeError(err) }));
   const timer = setInterval(runMaintenance, MAINTENANCE_INTERVAL_MS);
   timer.unref();
   void runMaintenance();
@@ -35,6 +35,6 @@ async function main(): Promise<void> {
 }
 
 main().catch((err: unknown) => {
-  console.error(err instanceof Error ? err.message : err);
+  console.error(describeError(err));
   process.exit(1);
 });

@@ -4,9 +4,9 @@ import type { z, ZodTypeAny } from 'zod';
 type Parts = { body?: ZodTypeAny; params?: ZodTypeAny; query?: ZodTypeAny };
 
 export interface Validated<P extends Parts> {
-  body: P['body'] extends ZodTypeAny ? z.infer<P['body']> : undefined;
-  params: P['params'] extends ZodTypeAny ? z.infer<P['params']> : undefined;
-  query: P['query'] extends ZodTypeAny ? z.infer<P['query']> : undefined;
+  body: P['body'] extends ZodTypeAny ? z.output<P['body']> : undefined;
+  params: P['params'] extends ZodTypeAny ? z.output<P['params']> : undefined;
+  query: P['query'] extends ZodTypeAny ? z.output<P['query']> : undefined;
 }
 
 /** Parses request parts with Zod; failures reach the central error handler as 400s. */
@@ -17,7 +17,7 @@ export function validate<P extends Parts>(parts: P) {
         body: parts.body ? parts.body.parse(req.body) : undefined,
         params: parts.params ? parts.params.parse(req.params) : undefined,
         query: parts.query ? parts.query.parse(req.query) : undefined,
-      } satisfies Validated<P>;
+      };
       next();
     } catch (err) {
       next(err);

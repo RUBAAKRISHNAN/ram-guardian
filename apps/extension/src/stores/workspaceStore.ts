@@ -91,7 +91,13 @@ export async function deleteWorkspace(wsId: string): Promise<{ syncError?: strin
 /** Two-way merge: pull remote workspaces that are not local, push local ones that are not remote. */
 export async function syncWorkspaces(): Promise<{ pulled: number; pushed: number }> {
   if (!(await cloudEnabled())) throw new Error('Enable cloud workspace sync and sign in first');
-  const remote = (await api.listWorkspaces()).items;
+  const firstPage = await api.listWorkspaces(1);
+  const remoteById = new Map(firstPage.items.map((item) => [item.id, item]));
+  const pageCount = Math.ceil(firstPage.total / firstPage.pageSize);
+  for (let page = 2; page <= pageCount; page++) {
+    for (const item of (await api.listWorkspaces(page)).items) remoteById.set(item.id, item);
+  }
+  const remote = [...remoteById.values()];
   let list = await listWorkspaces();
   const knownRemote = new Set(list.map((w) => w.remoteId).filter(Boolean));
   let pulled = 0;

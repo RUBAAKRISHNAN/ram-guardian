@@ -11,6 +11,13 @@
     @apply bg-ink-950 text-fg font-sans antialiased;
     font-size: 14px;
   }
+  /* Soft aurora behind every surface; fixed so it does not repeat on long pages. */
+  body {
+    background-image:
+      radial-gradient(1100px 520px at 12% -12%, rgba(34, 211, 238, 0.09), transparent 60%),
+      radial-gradient(900px 480px at 100% 0%, rgba(167, 139, 250, 0.08), transparent 60%);
+    background-attachment: fixed;
+  }
   ::selection {
     @apply bg-accent/30;
   }
@@ -22,7 +29,10 @@
     height: 10px;
   }
   ::-webkit-scrollbar-thumb {
-    @apply bg-ink-600 rounded-full border-2 border-solid border-ink-950;
+    @apply rounded-full border-2 border-solid border-ink-950 bg-ink-600;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    @apply bg-ink-600/80;
   }
   ::-webkit-scrollbar-track {
     background: transparent;
@@ -35,5 +45,18 @@
   }
   .num {
     font-variant-numeric: tabular-nums;
+  }
+  /* Card surface. No backdrop-filter: it would make every card a stacking context and trap menus beneath later cards. */
+  .surface {
+    @apply border border-line bg-ink-900/80 bg-card-sheen shadow-card;
+  }
+  .text-gradient {
+    @apply bg-brand-gradient bg-clip-text text-transparent;
+  }
+  .no-scrollbar {
+    scrollbar-width: none;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
   }
 }

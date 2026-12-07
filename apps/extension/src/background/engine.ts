@@ -473,6 +473,21 @@ export class Engine {
     });
   }
 
+  /** Applies supported management to claimed originals without bypassing any protection rule. */
+  manageShareOriginals(tabIds: number[]): Promise<ManageResult[]> {
+    return this.exclusive(async () => {
+      const settings = await this.store.getSettings();
+      const memory = await this.latestMemory();
+      const mode = effectiveMode(settings, memory?.utilization ?? null);
+      const results: ManageResult[] = [];
+      for (const id of tabIds) {
+        const result = await this.manageUnlocked(id, { settings, mode, manual: false, override: false });
+        if (result) results.push(result);
+      }
+      return results;
+    });
+  }
+
   optimizeNow(): Promise<ManageResult[]> {
     return this.exclusive(async () => {
       const settings = await this.store.getSettings();

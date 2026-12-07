@@ -4,13 +4,20 @@ import { formatTime } from '../utils/format';
 
 /** Shared chart styling tokens (match tailwind.config.js). */
 export const CHART = {
-  grid: '#1c2a4d',
-  axis: '#61729a',
+  grid: 'rgba(148,163,209,0.10)',
+  axis: '#6b7a9c',
   accent: '#22d3ee',
-  blue: '#3b82f6',
+  blue: '#60a5fa',
   warn: '#fbbf24',
   ok: '#34d399',
-  tooltip: { background: '#111d3a', border: '1px solid #2a3c68', borderRadius: 8, fontSize: 12, color: '#e6edf9' },
+  tooltip: {
+    background: 'rgba(14,19,36,0.95)',
+    border: '1px solid rgba(148,163,209,0.18)',
+    borderRadius: 10,
+    fontSize: 12,
+    color: '#eef2fb',
+    boxShadow: '0 16px 40px -12px rgba(0,0,0,0.8)',
+  },
 };
 
 export function MemoryChart({ samples, height = 220 }: { samples: MemorySample[]; height?: number }) {

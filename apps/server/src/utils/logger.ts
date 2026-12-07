@@ -11,6 +11,22 @@ export function redact(value: unknown, depth = 0): unknown {
   return out;
 }
 
+/**
+ * Log-safe error text. Drizzle wraps driver failures as "Failed query: <sql>\nparams: <values>", and those
+ * values can be emails, password hashes or token digests, so they are dropped. The driver error that
+ * actually explains the failure (auth failed, connection refused, constraint) lives in `cause` and is kept.
+ */
+export function describeError(err: unknown): string {
+  if (!(err instanceof Error)) return String(err);
+  let text = err.message.replace(/\nparams:[\s\S]*$/, '\nparams: [redacted]');
+  const cause = (err as { cause?: unknown }).cause;
+  if (cause instanceof Error) {
+    const code = (cause as { code?: unknown }).code;
+    text += ` | cause: ${typeof code === 'string' ? `${code} ` : ''}${cause.message}`.trimEnd();
+  }
+  return text;
+}
+
 function write(level: Level, message: string, meta?: Record<string, unknown>): void {
   if (process.env.NODE_ENV === 'test' && level !== 'error') return;
   const line = JSON.stringify({ level, time: new Date().toISOString(), message, ...(meta ? (redact(meta) as object) : {}) });

@@ -3,7 +3,7 @@ import { Activity, ArrowLeftRight, Cpu, FolderOpen, Gauge, Sparkles } from 'luci
 import { useEffect, useState } from 'react';
 import { MemoryChart } from '../analytics/charts';
 import { downsample } from '../analytics/aggregate';
-import { Meter, ModeBadge } from '../components/common';
+import { ModeBadge, RingGauge } from '../components/common';
 import { useToast } from '../components/Toast';
 import { Badge, Button, Card, CardHeader, EmptyState, ErrorState, Notice, Spinner, Stat } from '../components/ui';
 import { useAuth } from '../hooks/useAuth';
@@ -70,7 +70,7 @@ export function Overview() {
         </Notice>
       )}
 
-      <div className="grid gap-4 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <Card className="lg:col-span-2">
           <CardHeader
             icon={<Cpu className="h-4 w-4" />}
@@ -78,18 +78,22 @@ export function Overview() {
             subtitle="chrome.system.memory · sampled every minute"
             actions={<Badge tone="ok">Measured</Badge>}
           />
-          <div className="grid grid-cols-2 gap-4 p-4 md:grid-cols-4">
-            <Stat label="Total RAM" value={m ? formatBytes(m.capacity) : '—'} />
-            <Stat label="Available" value={m ? formatBytes(m.available) : '—'} />
-            <Stat label="Utilization" value={m ? `${m.utilization}%` : '—'} tone={pressure ? 'danger' : 'accent'} />
-            <Stat label="Last sample" value={m ? formatRelative(m.t) : '—'} />
-          </div>
-          {m && (
-            <div className="px-4">
-              <Meter value={m.utilization} warnAt={settings.memoryThresholds.aggressive} dangerAt={settings.memoryThresholds.emergency} />
+          <div className="flex flex-col items-center gap-6 p-5 sm:flex-row sm:items-center">
+            {m ? (
+              <RingGauge value={m.utilization} warnAt={settings.memoryThresholds.aggressive} dangerAt={settings.memoryThresholds.emergency} caption="in use" />
+            ) : (
+              <div className="flex h-[132px] w-[132px] shrink-0 items-center justify-center rounded-full border border-dashed border-line-strong text-xs text-fg-subtle">
+                Not measured
+              </div>
+            )}
+            <div className="grid w-full flex-1 grid-cols-2 gap-x-4 gap-y-5">
+              <Stat label="Total RAM" value={m ? formatBytes(m.capacity) : '—'} />
+              <Stat label="Available" value={m ? formatBytes(m.available) : '—'} tone="ok" />
+              <Stat label="In use" value={m ? formatBytes(m.capacity - m.available) : '—'} hint={m ? `${m.utilization}% utilization` : undefined} />
+              <Stat label="Last sample" value={m ? formatRelative(m.t) : '—'} />
             </div>
-          )}
-          <div className="p-3">
+          </div>
+          <div className="border-t border-line p-3">
             {memory.length < 2 ? (
               <EmptyState title="Collecting memory samples" body="The chart fills in as samples are taken." />
             ) : (
@@ -101,10 +105,12 @@ export function Overview() {
 
         <Card>
           <CardHeader icon={<Sparkles className="h-4 w-4" />} title="Optimization status" actions={<ModeBadge mode={effectiveMode} />} />
-          <div className="space-y-3 p-4 text-xs text-fg-muted">
-            <p>{MODE_DESCRIPTIONS[effectiveMode]}</p>
-            {effectiveMode !== settings.mode && <p className="text-warn">Escalated from {settings.mode} by memory pressure.</p>}
-            <div className="grid grid-cols-2 gap-3">
+          <div className="space-y-4 p-4 text-xs text-fg-muted">
+            <p className="leading-relaxed">{MODE_DESCRIPTIONS[effectiveMode]}</p>
+            {effectiveMode !== settings.mode && (
+              <p className="rounded-lg border border-warn/25 bg-warn/10 px-2.5 py-1.5 text-warn">Escalated from {settings.mode} by memory pressure.</p>
+            )}
+            <div className="grid grid-cols-2 gap-x-3 gap-y-4 rounded-xl border border-line bg-ink-950/40 p-3">
               <Stat label="Auto-manage" value={settings.autoManage ? 'On' : 'Off'} />
               <Stat label="Threshold" value={`${settings.inactivityMinutes}m`} />
               <Stat label="Gaming" value={settings.gamingMode ? 'On' : 'Off'} tone={settings.gamingMode ? 'accent' : 'default'} />
@@ -117,10 +123,10 @@ export function Overview() {
         </Card>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
         <Card>
           <CardHeader icon={<Activity className="h-4 w-4" />} title="Tab activity" actions={<Button size="sm" variant="ghost" onClick={() => navigate('tabs')}>Open</Button>} />
-          <div className="grid grid-cols-3 gap-4 p-4">
+          <div className="grid grid-cols-2 gap-x-4 gap-y-5 p-4 sm:grid-cols-3">
             <Stat label="Open" value={counts.total} />
             <Stat label="Active" value={counts.active} tone="ok" />
             <Stat label="Paused" value={counts.paused} tone="warn" />
@@ -137,9 +143,9 @@ export function Overview() {
           ) : (
             <ul className="divide-y divide-line">
               {workspaces.slice(0, 5).map((w) => (
-                <li key={w.id} className="flex items-center justify-between px-4 py-2 text-xs">
-                  <span className="truncate text-fg">{w.name}</span>
-                  <span className="text-fg-subtle">{w.tabs.length} tabs</span>
+                <li key={w.id} className="flex items-center justify-between gap-3 px-4 py-2.5 text-xs transition-colors hover:bg-white/[0.03]">
+                  <span className="truncate font-medium text-fg">{w.name}</span>
+                  <Badge>{w.tabs.length} tabs</Badge>
                 </li>
               ))}
             </ul>
@@ -157,7 +163,7 @@ export function Overview() {
           ) : (
             <ul className="divide-y divide-line">
               {transfers.map((t) => (
-                <li key={t.id} className="flex items-center justify-between px-4 py-2 text-xs">
+                <li key={t.id} className="flex items-center justify-between gap-3 px-4 py-2.5 text-xs">
                   <span className="text-fg">
                     {t.direction === 'sent' ? 'Sent' : 'Received'} {t.tabCount} tab(s)
                   </span>
@@ -178,7 +184,7 @@ export function Overview() {
         ) : (
           <ul className="max-h-80 divide-y divide-line overflow-y-auto">
             {[...events].reverse().slice(0, 30).map((e) => (
-              <li key={e.id} className="flex items-start gap-3 px-4 py-2 text-xs">
+              <li key={e.id} className="flex items-center gap-3 px-4 py-2.5 text-xs transition-colors hover:bg-white/[0.03]">
                 <span className="num w-20 shrink-0 text-fg-subtle">{formatRelative(e.t)}</span>
                 <Badge className="shrink-0">{e.type.replace(/_/g, ' ')}</Badge>
                 <span className="min-w-0 flex-1 truncate text-fg-muted">{e.message}</span>

@@ -1,6 +1,6 @@
 {
   "name": "@ram-guardian/extension",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -8,10 +8,11 @@
     "build": "tsc -p tsconfig.json --noEmit && vite build",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "test:e2e:sharing": "playwright test e2e/sharing.spec.ts"
   },
   "dependencies": {
-    "@ram-guardian/shared": "0.1.0",
+    "@ram-guardian/shared": "1.0.0",
     "lucide-react": "^0.460.0",
     "qrcode": "^1.5.4",
     "react": "^18.3.1",

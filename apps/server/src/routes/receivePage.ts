@@ -1,6 +1,6 @@
 /**
- * Minimal page opened by scanning a transfer QR code on another device. It only displays the
- * code from the URL fragment; claiming always happens inside the extension after sign-in.
+ * Minimal page opened by scanning a transfer QR code on another device. It validates the code
+ * format and links to the receiving extension page; claiming still requires preview and consent.
  * Script is served separately so the default helmet CSP (script-src 'self') stays intact.
  */
 export const RECEIVE_PAGE_HTML = `<!doctype html>
@@ -24,12 +24,15 @@ export const RECEIVE_PAGE_HTML = `<!doctype html>
 <body>
 <main>
   <h1>Receive tabs with RAM Guardian</h1>
-  <p>Enter this code in the RAM Guardian extension on the profile or device that should open the tabs.</p>
+  <p id="status" aria-live="polite">Checking sharing code…</p>
   <code id="code">—</code>
+  <p><a id="open-extension" hidden>Continue in RAM Guardian</a></p>
+  <button id="copy-code" type="button" hidden>Copy code</button>
+  <p id="fallback" hidden>If the extension link does not open, use RAM Guardian → Share Center → Receive tabs and enter this code manually.</p>
   <ol>
-    <li>Open RAM Guardian → Share Center → Receive tabs.</li>
-    <li>Enter the code and review the tabs.</li>
-    <li>Confirm to open only the tabs you choose.</li>
+    <li>Sign in to the receiving profile.</li>
+    <li>Review the preview returned by the server.</li>
+    <li>Confirm before any tabs are opened.</li>
   </ol>
 </main>
 <script src="/receive.js"></script>
@@ -37,6 +40,33 @@ export const RECEIVE_PAGE_HTML = `<!doctype html>
 </html>`;
 
 export const RECEIVE_PAGE_JS = `(function () {
-  var m = /code=([0-9A-Za-z-]{10,11})/.exec(location.hash);
-  if (m) document.getElementById('code').textContent = m[1].toUpperCase();
+  var status = document.getElementById('status');
+  var codeNode = document.getElementById('code');
+  var openLink = document.getElementById('open-extension');
+  var copyButton = document.getElementById('copy-code');
+  var fallback = document.getElementById('fallback');
+  var raw = new URLSearchParams(location.hash.slice(1)).get('code') || '';
+  var compact = raw.replace(/-/g, '').toUpperCase();
+  if (!/^[0-9A-HJKMNP-TV-Z]{10}$/.test(compact)) {
+    status.textContent = 'This sharing code is malformed. Request a new code or enter one manually in the extension.';
+    fallback.hidden = false;
+    return;
+  }
+  var formatted = compact.slice(0, 5) + '-' + compact.slice(5);
+  codeNode.textContent = formatted;
+  status.textContent = 'Code format is valid. Sign in to RAM Guardian to verify the transfer and preview its tabs.';
+  var extensionId = new URLSearchParams(location.search).get('extensionId') || '';
+  if (/^[a-p]{32}$/.test(extensionId)) {
+    openLink.href = 'chrome-extension://' + extensionId + '/src/dashboard/index.html#/share?code=' + encodeURIComponent(formatted);
+    openLink.hidden = false;
+  }
+  fallback.hidden = false;
+  copyButton.hidden = false;
+  copyButton.addEventListener('click', function () {
+    navigator.clipboard.writeText(formatted).then(function () {
+      status.textContent = 'Code copied. Open the extension to preview the transfer.';
+    }, function () {
+      status.textContent = 'Copy failed. Select the code and enter it manually in the extension.';
+    });
+  });
 })();`;
