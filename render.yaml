@@ -1,0 +1,34 @@
+# Render Blueprint for the RAM Guardian API. Database: Neon PostgreSQL (set DATABASE_URL in the Render dashboard).
+# Deploy: Render dashboard -> New -> Blueprint -> pick this repository. See docs/deployment.md.
+services:
+  - type: web
+    name: ram-guardian-api
+    runtime: node
+    plan: free
+    # Dev dependencies (TypeScript, esbuild) are needed to build; NODE_ENV=production would otherwise skip them.
+    buildCommand: npm ci --include=dev && npm run build:shared && npm run build -w @ram-guardian/server
+    # Applies pending migrations (no-op when up to date), then starts the API.
+    startCommand: node apps/server/dist/database/migrate.js && npm start -w @ram-guardian/server
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        sync: false # paste the Neon connection string in the dashboard; it is never stored in this repository
+      - key: SHARE_CODE_PEPPER
+        generateValue: true
+      - key: BCRYPT_ROUNDS
+        value: "12"
+      - key: SESSION_TTL_DAYS
+        value: "7"
+      - key: CORS_ORIGINS
+        sync: false # chrome-extension://<your extension id>, comma-separated if several
+      - key: ALLOW_ANY_EXTENSION_ORIGIN
+        value: "false"
+      - key: TRUST_PROXY
+        value: "true"
+      - key: RATE_LIMIT_ENABLED
+        value: "true"

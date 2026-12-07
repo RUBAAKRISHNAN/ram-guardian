@@ -149,7 +149,7 @@ npm run build
   ```powershell
   $env:VITE_DEFAULT_SERVER_URL = "https://api.your-domain.example"; npm run build
   ```
-- Server: `apps/server/dist/server.js` (+ `dist/database/migrate.js`). Run `node dist/database/migrate.js` then `npm start -w @ram-guardian/server` with `NODE_ENV=production`, behind HTTPS. Deployment checklist: [docs/security.md](docs/security.md#deployment-checklist).
+- Server: `apps/server/dist/server.js` (+ `dist/database/migrate.js`). Run `node dist/database/migrate.js` then `npm start -w @ram-guardian/server` with `NODE_ENV=production`, behind HTTPS. Deployment checklist: [docs/security.md](docs/security.md#deployment-checklist). Step-by-step hosting on Neon (PostgreSQL) and Render: [docs/deployment.md](docs/deployment.md).
 
 ## Documentation
 
