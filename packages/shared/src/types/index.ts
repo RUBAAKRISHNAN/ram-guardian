@@ -6,6 +6,7 @@ export const TAB_STATES = [
   'PAUSED',
   'RESUMING',
   'UNSUPPORTED',
+  'UNLOADED',
 ] as const;
 export type TabState = (typeof TAB_STATES)[number];
 

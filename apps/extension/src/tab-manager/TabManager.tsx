@@ -37,6 +37,7 @@ const FILTERS: Array<{ value: Filter; label: string }> = [
   { value: 'AUTO_MANAGED', label: 'Auto-managed' },
   { value: 'PAUSED', label: 'Paused' },
   { value: 'PROTECTED', label: 'Protected' },
+  { value: 'UNLOADED', label: 'Unloaded' },
   { value: 'UNSUPPORTED', label: 'Unsupported' },
 ];
 

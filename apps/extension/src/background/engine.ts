@@ -17,6 +17,7 @@ import {
   effectiveMode,
   idleMs,
   inactivityThresholdMs,
+  unloadThresholdMs,
   matchDomainRule,
   protectionReason,
   type PolicyTab,
@@ -30,6 +31,17 @@ export interface EngineTab extends PolicyTab {
   groupId: number;
   title?: string;
   favIconUrl?: string;
+  /** false when Chrome or the page asked not to discard this tab. */
+  autoDiscardable?: boolean;
+}
+
+/** Adds `extra` to `results`; a later result for the same tab (e.g. unloaded after pausing) replaces the earlier one. */
+function mergeResults(results: ManageResult[], extra: ManageResult[]): void {
+  for (const r of extra) {
+    const i = results.findIndex((x) => x.tabId === r.tabId);
+    if (i >= 0) results[i] = r;
+    else results.push(r);
+  }
 }
 
 /** Everything the engine needs from Chrome. The real adapter lives in chromeAdapter.ts. */
@@ -282,6 +294,7 @@ export class Engine {
       if (!settings.autoManage && !settings.gamingMode) return { mode, managed: [] };
       const threshold = inactivityThresholdMs(settings, mode);
       const managed = await this.sweep(tabs, settings, mode, threshold, false);
+      if (settings.autoUnload) managed.push(...(await this.unloadIdle(settings, unloadThresholdMs(settings, mode))));
       return { mode, managed };
     });
   }
@@ -495,6 +508,8 @@ export class Engine {
       const mode = effectiveMode(settings, memory?.utilization ?? null);
       const tabs = await this.browser.queryTabs();
       const results = await this.sweep(tabs, settings, mode, 0, false);
+      // With unloading enabled, "Optimize Now" also frees memory: every idle, unprotected tab is unloaded.
+      if (settings.autoUnload) mergeResults(results, await this.unloadIdle(settings, 0));
       await this.record([{ type: 'optimize_now', message: `Optimize Now processed ${results.length} tab(s)`, meta: { count: results.length } }]);
       return results;
     });
@@ -507,7 +522,9 @@ export class Engine {
       if (!enabled) return [];
       const memory = await this.latestMemory();
       const mode = effectiveMode(settings, memory?.utilization ?? null);
-      return this.sweep(await this.browser.queryTabs(), settings, mode, 0, false);
+      const results = await this.sweep(await this.browser.queryTabs(), settings, mode, 0, false);
+      if (settings.autoUnload) mergeResults(results, await this.unloadIdle(settings, 0));
+      return results;
     });
   }
 
@@ -554,6 +571,34 @@ export class Engine {
         }
       }
     });
+  }
+
+  /**
+   * Automatic unloading (only when the user turned on `autoUnload`). Discarding is what actually frees a
+   * tab's memory: the renderer is released and the tab reloads when opened. Skips the active tab, protected
+   * tabs (pinned, audio, rules), tabs Chrome marks non-discardable, non-web pages, and download pages while
+   * downloads run. Caller holds the lock.
+   */
+  private async unloadIdle(settings: Settings, threshold: number): Promise<ManageResult[]> {
+    const rules = await this.store.getTabRules();
+    const domainRules = await this.store.getDomainRules();
+    const runtime = await this.store.getRuntime();
+    const downloads = await this.browser.hasActiveDownloads();
+    const now = this.browser.now();
+    const results: ManageResult[] = [];
+    for (const tab of await this.browser.queryTabs()) {
+      if (tab.id === undefined || tab.autoDiscardable === false) continue;
+      if (protectionReason(tab, { settings, tabRule: rules[tab.id], domainRules })) continue;
+      if (idleMs(tab, runtime[tab.id]?.lastActiveAt, now) < threshold) continue;
+      if (downloads && tab.url && /download/i.test(tab.url)) continue;
+      if (await this.browser.discardTab(tab.id)) {
+        results.push({ tabId: tab.id, state: 'UNLOADED', reason: describeProtection('discarded') });
+      }
+    }
+    if (results.length) {
+      await this.record([{ type: 'tabs_unloaded', message: `Unloaded ${results.length} idle tab(s) to free memory`, meta: { count: results.length } }]);
+    }
+    return results;
   }
 
   /**
@@ -642,7 +687,10 @@ export class Engine {
       if (reason === 'active') {
         state = rt?.state === 'RESUMING' ? 'RESUMING' : 'ACTIVE';
         why = rt?.state === 'RESUMING' ? rt.reason : 'Active tab';
-      } else if (reason === 'unsupported-scheme' || reason === 'discarded') {
+      } else if (reason === 'discarded') {
+        state = 'UNLOADED';
+        why = describeProtection(reason);
+      } else if (reason === 'unsupported-scheme') {
         state = 'UNSUPPORTED';
         why = describeProtection(reason);
       } else if (reason && rt?.state !== 'PAUSED') {
@@ -691,6 +739,7 @@ export class Engine {
         paused: count('PAUSED'),
         protected: count('PROTECTED'),
         unsupported: count('UNSUPPORTED'),
+        unloaded: count('UNLOADED'),
       },
     };
   }

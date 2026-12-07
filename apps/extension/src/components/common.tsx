@@ -1,4 +1,4 @@
-import { Ban, Globe, Pause, PlayCircle, ShieldCheck, Sparkles, Zap } from 'lucide-react';
+import { Ban, Globe, MemoryStick, Pause, PlayCircle, ShieldCheck, Sparkles, Zap } from 'lucide-react';
 import { useState } from 'react';
 import type { OptimizationMode, TabState } from '../types';
 import { Badge, cx } from './ui';
@@ -31,6 +31,7 @@ const STATE_META: Record<TabState, { label: string; tone: 'default' | 'accent' |
   PAUSED: { label: 'Paused', tone: 'warn', icon: Pause },
   RESUMING: { label: 'Resuming', tone: 'ok', icon: PlayCircle },
   UNSUPPORTED: { label: 'Unsupported', tone: 'default', icon: Ban },
+  UNLOADED: { label: 'Unloaded', tone: 'ok', icon: MemoryStick },
 };
 
 export function StateBadge({ state }: { state: TabState }) {

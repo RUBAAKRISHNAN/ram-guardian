@@ -44,8 +44,13 @@ The engine is the single writer of tab state. UI pages read a `Snapshot` and sen
                                                              │ no access   │──► AUTO_MANAGED (native throttling only)
                                                              │ inject error│──► UNSUPPORTED (left running)
                                                              └─────────────┘
- protected by rule / pinned / audible ──► PROTECTED      chrome://, Web Store, PDF, discarded ──► UNSUPPORTED
+ protected by rule / pinned / audible ──► PROTECTED      chrome://, Web Store, PDF ──► UNSUPPORTED
+ idle ≥ unload delay, unprotected, autoUnload on ──► chrome.tabs.discard ──► UNLOADED (reloads when opened)
 ```
+
+**Unloading** (`engine.unloadIdle`) is the only action that frees memory. It runs only when the user enabled `autoUnload`:
+on each tick for tabs idle longer than `unloadAfterMinutes × MODE_MULTIPLIER`, and for all idle tabs on Optimize Now /
+Gaming Mode. It skips any tab with a protection reason, `autoDiscardable === false`, and download pages while downloads run.
 
 **Protection order** (`policy.protectionReason`): active → discarded → unsupported URL → audible (never overridable) → user tab rule → protected website → explicit “allow” → pinned default. Protection is re-evaluated from fresh `chrome.tabs.get` + storage **immediately before** every action. Manual pause of a protected tab throws `ProtectionError`; the UI asks for confirmation and retries with `overrideProtection` (pinned / user rules only — audio never).
 

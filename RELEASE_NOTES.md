@@ -6,7 +6,8 @@ RAM Guardian v1.0.0 is a Chrome Manifest V3 extension with an optional PostgreSQ
 
 ## Existing capabilities
 
-- Capability-based inactive-tab background activity management. Supported HTML media and cooperating sites can pause/resume; otherwise Chrome’s native throttling applies. Automatic management does not discard or close tabs.
+- Capability-based inactive-tab background activity management. Supported HTML media and cooperating sites can pause/resume; otherwise Chrome’s native throttling applies. Pausing never closes tabs.
+- Opt-in **Unload idle tabs** (off by default): discards idle, unprotected tabs after a configurable delay (sooner under memory pressure) and on Optimize Now / Gaming Mode. This is what actually frees memory: 8 heavy tabs in Google Chrome 158 went from 1233 MB to 490 MB private memory (−743 MB, −60%); pausing alone freed nothing measurable. Tabs are never closed and reload when opened.
 - Per-tab and per-website Never Pause protections.
 - System memory readings through Chrome’s `system.memory` API.
 - Tab inspection, duplicate detection, and workspace save/restore/import/export.

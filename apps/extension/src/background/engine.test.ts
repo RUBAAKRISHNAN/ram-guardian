@@ -296,4 +296,59 @@ describe('manual memory-saving actions', () => {
     expect(await engine.unloadTabs([1, 2], true)).toBe(1);
     expect(browser.discarded).toEqual([1]);
   });
+
+  it('automatic unloading is off by default', async () => {
+    browser.addTab({ id: 1, url: 'https://a.com', lastAccessed: 0 });
+    browser.advance(600 * MIN);
+    await engine.tick();
+    await engine.optimizeNow();
+    expect(browser.discarded).toEqual([]);
+  });
+
+  it('when enabled, unloads idle unprotected tabs after the unload delay and shows them as Unloaded', async () => {
+    await engine.updateSettings({ autoUnload: true, unloadAfterMinutes: 30 });
+    browser.addTab({ id: 1, url: 'https://work.com', active: true });
+    browser.addTab({ id: 2, url: 'https://idle.com', lastAccessed: browser.clock });
+    browser.addTab({ id: 3, url: 'https://pinned.com', pinned: true, lastAccessed: browser.clock });
+    browser.addTab({ id: 4, url: 'https://music.com', audible: true, lastAccessed: browser.clock });
+    browser.addTab({ id: 5, url: 'https://form.com', autoDiscardable: false, lastAccessed: browser.clock });
+    browser.addTab({ id: 6, url: 'chrome://settings', lastAccessed: browser.clock });
+    await engine.reconcileOnStartup(false);
+
+    browser.advance(20 * MIN);
+    await engine.tick();
+    expect(browser.discarded).toEqual([]);
+
+    browser.advance(11 * MIN);
+    const { managed } = await engine.tick();
+    expect(browser.discarded).toEqual([2]);
+    expect(managed).toContainEqual(expect.objectContaining({ tabId: 2, state: 'UNLOADED' }));
+    const snap = await engine.snapshot();
+    expect(stateOf(snap, 2).state).toBe('UNLOADED');
+    expect(snap.counts.unloaded).toBe(1);
+    expect(browser.tabs.filter((t) => t.id === 2)).toHaveLength(1); // still in the tab strip, not closed
+  });
+
+  it('unloads sooner under memory pressure', async () => {
+    await engine.updateSettings({ autoUnload: true, unloadAfterMinutes: 30, autoEscalate: true });
+    browser.memory = { capacity: 100, available: 5 }; // 95% -> EMERGENCY, delay x 1/4
+    browser.addTab({ id: 1, url: 'https://idle.com', lastAccessed: browser.clock });
+    await engine.reconcileOnStartup(false);
+    browser.advance(8 * MIN);
+    await engine.tick();
+    expect(browser.discarded).toEqual([1]);
+  });
+
+  it('with unloading enabled, Optimize Now unloads every idle unprotected tab immediately', async () => {
+    await engine.updateSettings({ autoUnload: true });
+    browser.addTab({ id: 1, url: 'https://work.com', active: true });
+    browser.addTab({ id: 2, url: 'https://a.com', lastAccessed: browser.clock });
+    browser.addTab({ id: 3, url: 'https://b.com', lastAccessed: browser.clock }, { playingMedia: 1 });
+    browser.addTab({ id: 4, url: 'https://c.com', pinned: true, lastAccessed: browser.clock });
+    await engine.reconcileOnStartup(false);
+    const results = await engine.optimizeNow();
+    expect(browser.discarded.sort()).toEqual([2, 3]);
+    expect(results.filter((r) => r.state === 'UNLOADED').map((r) => r.tabId).sort()).toEqual([2, 3]);
+    expect(results.find((r) => r.tabId === 4)!.state).toBe('PROTECTED');
+  });
 });

@@ -304,3 +304,15 @@ Deployed 2026-12-07: API at `https://ram-guardian-api.onrender.com` (Render free
 
 The live checks created a few accounts with `@example.test` emails in the production database.
 
+
+## Memory reduction (Google Chrome 158, Windows 11)
+
+8 heavy local pages (~60 MB JS heap + 4,000 DOM nodes each) plus the popup. Memory = sum over the profile's
+`chrome.exe` processes (Windows `PrivatePageCount`), 6 s after the action. Driven through the real popup.
+
+| Action | Private memory before → after | Tabs still open | Result |
+| --- | --- | --- | --- |
+| Optimize Now, unloading off (pause only) | 1235 MB → 1281 MB (no saving) | 8/8 | Pausing does not free memory |
+| Turn on **Unload idle tabs**, Optimize Now (dev build) | 1233 MB → 490 MB (−743 MB, −60%) | 8/8, all unloaded | PASS |
+| Same, production build | 1231 MB → 469 MB (−762 MB, −62%) | 8/8, all unloaded | PASS |
+| Click an unloaded tab | page reloads | — | PASS |

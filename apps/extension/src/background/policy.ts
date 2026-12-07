@@ -61,6 +61,11 @@ export function inactivityThresholdMs(settings: Settings, mode: OptimizationMode
   return minutes * 60_000;
 }
 
+/** Idle time before an unprotected tab is unloaded. Scales with the mode, so memory pressure unloads sooner. */
+export function unloadThresholdMs(settings: Settings, mode: OptimizationMode): number {
+  return Math.max(1, settings.unloadAfterMinutes * MODE_MULTIPLIER[mode]) * 60_000;
+}
+
 export function idleMs(tab: PolicyTab, lastActiveAt: number | undefined, now: number): number {
   if (tab.active) return 0;
   const since = lastActiveAt ?? tab.lastAccessed ?? now;
@@ -128,7 +133,7 @@ export function describeProtection(reason: ProtectionReason): string {
     case 'unsupported-scheme':
       return 'Browser or restricted page — extensions cannot manage it';
     case 'discarded':
-      return 'Unloaded by Chrome';
+      return 'Unloaded — memory freed; reloads when you open it';
     default:
       return '';
   }

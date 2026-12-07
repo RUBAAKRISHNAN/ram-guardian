@@ -4,7 +4,8 @@
 
 RAM Guardian is a Chrome (Manifest V3) extension plus an optional Node.js backend that:
 
-- reduces unnecessary background activity in inactive tabs **without unloading them** (no `chrome.tabs.discard()` in automatic management),
+- **frees memory by unloading idle tabs** (opt-in: one switch in the popup). Unloaded tabs stay in the tab bar and reload when clicked. Measured in Google Chrome: 8 heavy tabs went from 1233 MB to 490 MB of private memory,
+- reduces background activity in inactive tabs (pauses media, relies on Chrome's throttling),
 - gives you full control with **Never Pause This Tab / This Website** protection,
 - shows **real** system memory measurements (`chrome.system.memory`),
 - detects duplicate tabs, saves and restores **workspaces**,
@@ -24,7 +25,17 @@ Chrome extensions cannot freeze a page's JavaScript; no public API supports it, 
 | Lets cooperative sites pause their own work | Dispatches `ramguardian:pause` / `ramguardian:resume` on `window` |
 | Leaves pages it cannot manage running | Reported as **Unsupported** with the reason |
 
-Unloading (discarding) tabs exists only as an explicit, confirmed manual action (e.g. in Emergency mode). See [docs/architecture.md](docs/architecture.md).
+Pausing saves CPU and battery, **not memory**: a paused page keeps its memory. Only unloading frees it
+(`chrome.tabs.discard`, the same mechanism as Chrome's Memory Saver). Unloading is **off by default** and happens only
+after you turn on **Unload idle tabs** (popup or Settings → Automation). When on:
+
+- idle tabs are unloaded after 30 minutes by default (10 min – 2 h configurable), sooner under memory pressure
+  (Aggressive ×½, Emergency ×¼);
+- **Optimize Now** and **Gaming Mode** unload every idle tab immediately;
+- the active tab, pinned tabs, tabs playing audio, protected tabs/websites, tabs Chrome marks non-discardable and
+  browser pages are never unloaded; no tab is ever closed.
+
+You can also unload selected tabs by hand in the Tab Manager. See [docs/architecture.md](docs/architecture.md).
 
 ## Repository layout
 

@@ -3,6 +3,7 @@ import type { OptimizationEventType, OptimizationMode, TabState } from '@ram-gua
 export type { OptimizationEventType, OptimizationMode, TabState };
 
 export const INACTIVITY_PRESETS = [2, 5, 10, 15, 30] as const;
+export const UNLOAD_PRESETS = [10, 30, 60, 120] as const;
 
 export interface MemoryThresholds {
   /** Utilization (%) at which the effective mode escalates to at least BALANCED. */
@@ -22,6 +23,13 @@ export interface Settings {
   protectPinned: boolean;
   protectAudible: boolean;
   gamingMode: boolean;
+  /**
+   * Unload (discard) idle, unprotected tabs to free their memory. Off by default: turning it on is the
+   * user's standing confirmation. Unloaded tabs stay in the tab strip and reload when clicked.
+   */
+  autoUnload: boolean;
+  /** Minutes idle before a tab is unloaded (before mode scaling). */
+  unloadAfterMinutes: number;
   /** Notify when memory reaches the emergency threshold. */
   pressureNotifications: boolean;
   serverUrl: string;
@@ -44,6 +52,8 @@ export const DEFAULT_SETTINGS: Settings = {
   protectPinned: true,
   protectAudible: true,
   gamingMode: false,
+  autoUnload: false,
+  unloadAfterMinutes: 30,
   pressureNotifications: true,
   // Local builds talk to the development API. Release builds set VITE_DEFAULT_SERVER_URL (HTTPS, checked in manifest.config.ts).
   serverUrl: import.meta.env.VITE_DEFAULT_SERVER_URL || 'http://localhost:4000',
@@ -175,7 +185,7 @@ export interface Snapshot {
   effectiveMode: OptimizationMode;
   memory: MemorySample | null;
   hostAccess: boolean;
-  counts: { total: number; active: number; managed: number; paused: number; protected: number; unsupported: number };
+  counts: { total: number; active: number; managed: number; paused: number; protected: number; unsupported: number; unloaded: number };
 }
 
 export interface ManageResult {

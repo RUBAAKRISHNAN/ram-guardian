@@ -100,6 +100,10 @@ export class FakeBrowser implements BrowserApi {
     return this.memory;
   }
   async discardTab(tabId: number) {
+    const tab = this.tabs.find((t) => t.id === tabId);
+    // Like Chrome: the active tab and already-discarded tabs cannot be discarded.
+    if (!tab || tab.active || tab.discarded) return false;
+    tab.discarded = true;
     this.discarded.push(tabId);
     return true;
   }

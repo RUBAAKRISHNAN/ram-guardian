@@ -63,6 +63,7 @@ export class Store {
   async updateSettings(patch: Partial<Settings>): Promise<Settings> {
     const next = { ...(await this.getSettings()), ...patch };
     next.inactivityMinutes = Math.min(1440, Math.max(1, Math.round(next.inactivityMinutes)));
+    next.unloadAfterMinutes = Math.min(1440, Math.max(5, Math.round(next.unloadAfterMinutes)));
     await this.setLocal('settings', next);
     return next;
   }

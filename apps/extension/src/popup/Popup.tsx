@@ -1,4 +1,4 @@
-import { Gamepad2, LayoutDashboard, PanelRight } from 'lucide-react';
+import { Gamepad2, LayoutDashboard, MemoryStick, PanelRight } from 'lucide-react';
 import { useState } from 'react';
 import { Brand, ModeBadge, RingGauge } from '../components/common';
 import { useToast } from '../components/Toast';
@@ -38,6 +38,16 @@ export function Popup() {
       await refresh();
     } catch (e) {
       toast.error(e instanceof Error ? e.message : 'Could not change Gaming Mode');
+    }
+  };
+
+  const toggleUnload = async (enabled: boolean) => {
+    try {
+      await send({ type: 'updateSettings', patch: { autoUnload: enabled } });
+      toast.success(enabled ? `Idle tabs will be unloaded after ${settings.unloadAfterMinutes} min. Optimize Now unloads them right away.` : 'Idle tabs will no longer be unloaded.');
+      await refresh();
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : 'Could not change the setting');
     }
   };
 
@@ -86,7 +96,7 @@ export function Popup() {
         <div className="grid grid-cols-3 divide-x divide-line rounded-lg border border-line">
           {[
             { label: 'Active', value: counts.active },
-            { label: 'Managed', value: counts.managed },
+            { label: 'Unloaded', value: counts.unloaded },
             { label: 'Protected', value: counts.protected },
           ].map(({ label, value }) => (
             <div key={label} className="px-3 py-2">
@@ -96,12 +106,21 @@ export function Popup() {
           ))}
         </div>
 
-        <div className="flex items-center justify-between rounded-lg border border-line px-3 py-2.5">
-          <span className="flex items-center gap-2 text-sm">
-            <Gamepad2 className="h-4 w-4 text-fg-subtle" />
-            Gaming Mode
-          </span>
-          <Toggle label="Gaming Mode" checked={settings.gamingMode} onChange={toggleGaming} />
+        <div className="divide-y divide-line rounded-lg border border-line">
+          <div className="flex items-center justify-between px-3 py-2.5">
+            <span className="flex items-center gap-2 text-sm">
+              <MemoryStick className="h-4 w-4 text-fg-subtle" />
+              Unload idle tabs
+            </span>
+            <Toggle label="Unload idle tabs" checked={settings.autoUnload} onChange={toggleUnload} />
+          </div>
+          <div className="flex items-center justify-between px-3 py-2.5">
+            <span className="flex items-center gap-2 text-sm">
+              <Gamepad2 className="h-4 w-4 text-fg-subtle" />
+              Gaming Mode
+            </span>
+            <Toggle label="Gaming Mode" checked={settings.gamingMode} onChange={toggleGaming} />
+          </div>
         </div>
 
         <Button variant="primary" className="w-full" onClick={optimize} loading={busy}>

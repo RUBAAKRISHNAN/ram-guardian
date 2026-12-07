@@ -10,7 +10,7 @@ import { useSnapshot } from '../hooks/useSnapshot';
 import { useStorageValue } from '../hooks/useStorage';
 import { api } from '../services/api';
 import { HOST_ORIGINS, requestHostAccess, send } from '../services/messaging';
-import { INACTIVITY_PRESETS, type DomainRule, type Settings as SettingsT } from '../types';
+import { INACTIVITY_PRESETS, UNLOAD_PRESETS, type DomainRule, type Settings as SettingsT } from '../types';
 import { formatRelative } from '../utils/format';
 
 function Row({ title, description, children }: { title: string; description?: ReactNode; children: ReactNode }) {
@@ -106,7 +106,7 @@ export function Settings() {
         <Card>
           <CardHeader icon={<SlidersHorizontal className="h-4 w-4" />} title="Automation" />
           <div className="divide-y divide-line">
-            <Row title="Manage idle tabs automatically" description="Tabs are never closed or unloaded.">
+            <Row title="Pause idle tabs automatically" description="Pauses media in background tabs. Saves CPU, not memory.">
               <Toggle label="Automatic management" checked={s.autoManage} onChange={(v) => update({ autoManage: v })} />
             </Row>
             <div className="px-4 py-3">
@@ -155,6 +155,22 @@ export function Settings() {
               </div>
               <p className="mt-1.5 text-xs text-fg-subtle">{MODE_DESCRIPTIONS[s.mode]}</p>
             </div>
+            <Row title="Unload idle tabs to free memory" description="Frees the most memory. Tabs stay in the tab bar and reload when opened.">
+              <Toggle label="Unload idle tabs" checked={s.autoUnload} onChange={(v) => update({ autoUnload: v })} />
+            </Row>
+            {s.autoUnload && (
+              <div className="px-4 py-3">
+                <div className="text-sm">Unload after</div>
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {UNLOAD_PRESETS.map((m) => (
+                    <Button key={m} size="sm" variant={s.unloadAfterMinutes === m ? 'primary' : 'secondary'} onClick={() => update({ unloadAfterMinutes: m })}>
+                      {m < 60 ? `${m} min` : `${m / 60} h`}
+                    </Button>
+                  ))}
+                </div>
+                <p className="mt-1.5 text-xs text-fg-subtle">Sooner under memory pressure. Pinned, audio and protected tabs are never unloaded.</p>
+              </div>
+            )}
             <Row title="Raise mode under memory pressure">
               <Toggle label="Escalate with memory pressure" checked={s.autoEscalate} onChange={(v) => update({ autoEscalate: v })} />
             </Row>
