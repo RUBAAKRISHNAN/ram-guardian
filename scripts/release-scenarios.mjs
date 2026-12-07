@@ -1,8 +1,10 @@
 // Release scenarios against the REAL development backend (apps/server/dist) and the ram_guardian_dev PostgreSQL
-// database, driven through the built extension in two isolated Chromium profiles. Run with `npm run test:release-live`.
+// database, driven through the built extension in two isolated browser profiles. Run with `npm run test:release-live`.
+// Add `-- --chrome` to use the installed Google Chrome (loaded via the DevTools Extensions.loadUnpacked method,
+// because Chrome 137+ ignores --load-extension) instead of Playwright's Chromium.
 // Prerequisites: apps/server/.env pointing at ram_guardian_dev (the script refuses any other database), migrations
 // applied, `npm run build` done, and port 4100 free. Prints PASS/FAIL per check and never prints secrets.
-// Chromium profiles are not branded Chrome profiles: RELEASE_TESTING.md still lists the manual real-Chrome pass.
+// Fresh test profiles are not your everyday Chrome profiles; RELEASE_TESTING.md records which browser was used.
 import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { mkdtemp, rm } from 'node:fs/promises';
@@ -11,7 +13,9 @@ import http from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-const ROOT = process.argv[2] ?? process.cwd();
+const USE_CHROME = process.argv.includes('--chrome');
+const ROOT = process.argv.slice(2).find((a) => !a.startsWith('--')) ?? process.cwd();
+const CHROME_EXE = process.env.CHROME_PATH ?? 'C:/Program Files/Google/Chrome/Application/chrome.exe';
 const EXT = join(ROOT, 'apps/extension');
 const SERVER = join(ROOT, 'apps/server');
 const PORT = 4100;
@@ -76,8 +80,39 @@ async function apiCall(token, path, { method = 'GET', body } = {}) {
 }
 
 // ---------------------------------------------------------------- browser helpers
+let debugPort = 9400;
+async function launchChromeProfile(label, dir) {
+  const port = debugPort++;
+  const proc = spawn(
+    CHROME_EXE,
+    [`--remote-debugging-port=${port}`, `--user-data-dir=${dir}`, '--enable-unsafe-extension-debugging', '--no-first-run', '--no-default-browser-check', '--headless=new', '--window-size=1280,900', 'about:blank'],
+    { stdio: 'ignore' },
+  );
+  let browser;
+  for (let i = 0; i < 60 && !browser; i++) {
+    try {
+      browser = await chromium.connectOverCDP(`http://127.0.0.1:${port}`);
+    } catch {
+      await new Promise((r) => setTimeout(r, 250));
+    }
+  }
+  if (!browser) throw new Error(`Google Chrome did not start for profile ${label}`);
+  const session = await browser.newBrowserCDPSession();
+  const { id } = await session.send('Extensions.loadUnpacked', { path: join(EXT, 'dist') });
+  const ctx = browser.contexts()[0];
+  const worker = ctx.serviceWorkers().find((w) => w.url().includes(id)) ?? (await ctx.waitForEvent('serviceworker', { predicate: (w) => w.url().includes(id) }));
+  const close = async () => {
+    await browser.close().catch(() => {});
+    proc.kill();
+    await new Promise((r) => setTimeout(r, 1000));
+  };
+  console.log(`profile ${label}: Google Chrome ${browser.version()}`);
+  return { ctx, dir, id, label, worker, close };
+}
+
 async function launchProfile(label) {
   const dir = await mkdtemp(join(tmpdir(), `rg-release-${label}-`));
+  if (USE_CHROME) return launchChromeProfile(label, dir);
   const ctx = await chromium.launchPersistentContext(dir, {
     channel: 'chromium',
     headless: true,
@@ -86,9 +121,11 @@ async function launchProfile(label) {
   });
   const worker = ctx.serviceWorkers()[0] ?? (await ctx.waitForEvent('serviceworker'));
   const id = new URL(worker.url()).host;
-  return { ctx, dir, id, label, worker };
+  console.log(`profile ${label}: Playwright Chromium`);
+  return { ctx, dir, id, label, worker, close: () => ctx.close() };
 }
-const currentWorker = async (p) => p.ctx.serviceWorkers().find((w) => w.url().includes(p.id)) ?? p.ctx.waitForEvent('serviceworker');
+const currentWorker = async (p) =>
+  p.ctx.serviceWorkers().find((w) => w.url().includes(p.id)) ?? p.ctx.waitForEvent('serviceworker', { predicate: (w) => w.url().includes(p.id) });
 const swEval = async (p, fn, arg) => (await currentWorker(p)).evaluate(fn, arg);
 const dash = async (p, route) => {
   const page = await p.ctx.newPage();
@@ -440,8 +477,8 @@ try {
     if (JSON.stringify(a) !== JSON.stringify(expected)) throw new Error(`A has ${a.join(',')}`);
   });
 } finally {
-  await A.ctx.close().catch(() => {});
-  await B.ctx.close().catch(() => {});
+  await A.close().catch(() => {});
+  await B.close().catch(() => {});
   await rm(A.dir, { recursive: true, force: true }).catch(() => {});
   await rm(B.dir, { recursive: true, force: true }).catch(() => {});
   await stopBackend();

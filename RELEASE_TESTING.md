@@ -275,6 +275,15 @@ Live backend over HTTP (`npm run dev -w @ram-guardian/server` code path, `ram_gu
 | Resilience | Network offline: clear error; local features work; recovers when back online | PASS |
 | Safety | No unexpected tab closure in either profile across the whole run | PASS |
 
-## Branded Chrome profile results
+## Google Chrome profile results
 
-The scenarios above use Playwright Chromium profiles. They are **not** the two Google Chrome profiles on this machine. Branded Chrome 137+ no longer loads unpacked extensions from the command line, so this pass has to be done by hand. Status: **NOT TESTED**. Repeat sections 1–10 in both real profiles and fill in the result fields above. Scanning the QR with a phone camera is also **NOT TESTED**.
+On 2026-12-07 the full scenario set ran in **installed Google Chrome 158.0.8127.108** with `npm run test:release-live:chrome`. It used two separate Chrome processes with their own user-data directories (Profile A and Profile B). RAM Guardian was installed into each profile on its own, through Chrome's DevTools `Extensions.loadUnpacked` method, against the real backend and `ram_guardian_dev`. Result: **22/22 PASS**, the same checks as the table above. This covers the Profile A, Profile B and cross-profile checks, plus backend stopped, backend restarted, service-worker restart and network offline.
+
+| Item | Status |
+| --- | --- |
+| Live PostgreSQL integration test (`scripts/run-live-postgres-test.ps1`, `ram_guardian_test`) | PASS, run by the user on 2026-12-07 (password entered at the hidden prompt) |
+| Checklist in Google Chrome, two independent profiles | PASS, 22/22 |
+| Same checks in the Chromium profiles | PASS, 22/22 |
+| Scanning the QR with a phone camera | NOT TESTED. Not claimed. The QR image, landing page, code validation, extension handoff and manual-code fallback are tested. |
+
+Notes: the profiles were fresh test profiles created for the run, not the user's everyday profiles, and Chrome ran headless (`--headless=new`, same browser build). The sections 1–10 fields above remain available for an optional hands-on pass.

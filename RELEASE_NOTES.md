@@ -81,8 +81,9 @@ Run of 2026-12-07 (details in [RELEASE_TESTING.md](./RELEASE_TESTING.md#recorded
 - Automated Chromium E2E: **PASS** — 7 tests; the two-context sharing scenario also passed (1). Not a substitute for real Chrome profile testing.
 - Live development backend against `ram_guardian_dev`: **PASS** — migrations, health, auth, devices, transfers, workspaces, analytics, and maintenance exercised over HTTP.
 - Live release scenarios (`npm run test:release-live`, real backend and `ram_guardian_dev`, two Chromium profiles): **PASS**, 22/22.
-- Live PostgreSQL integration test (`ram_guardian_test`): **NOT TESTED** in this run — it needs the test role's password through `scripts/run-live-postgres-test.ps1`. It passed in an earlier run in the same environment.
-- Real Chrome Profile A/Profile B test, camera QR scan, and native MV3 worker termination/restart: **MANUAL TEST REQUIRED**. Record results in [RELEASE_TESTING.md](./RELEASE_TESTING.md).
+- Live release scenarios in installed **Google Chrome 158** (`npm run test:release-live:chrome`, two independent profiles): **PASS**, 22/22.
+- Live PostgreSQL integration test (`ram_guardian_test`): **PASS**, run by the user with `scripts/run-live-postgres-test.ps1`.
+- QR scanning with a phone camera: **NOT TESTED**. The QR image, landing page and extension handoff are tested.
 
 ## Known Chrome API limitations
 

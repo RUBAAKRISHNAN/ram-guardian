@@ -130,6 +130,12 @@ Release scenarios against the real development backend and the `ram_guardian_dev
 npm run test:release-live
 ```
 
+To run the same scenarios in the installed Google Chrome (two independent profiles) instead of Playwright's Chromium:
+
+```bash
+npm run test:release-live:chrome
+```
+
 The PostgreSQL test requires `RAM_GUARDIAN_TEST_DATABASE_URL`. Without it, Vitest reports that test as skipped and no real-database verification has occurred.
 
 ## Production build
