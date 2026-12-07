@@ -27,7 +27,9 @@ const TEST_CONFIG: AppOptions = {
 };
 
 async function workerFor(context: BrowserContext): Promise<Worker> {
-  return context.serviceWorkers()[0] ?? context.waitForEvent('serviceworker');
+  const worker = context.serviceWorkers()[0] ?? (await context.waitForEvent('serviceworker'));
+  await worker.evaluate(() => chrome.storage.local.set({ welcomeDone: true }));
+  return worker;
 }
 
 async function setBackendUrl(worker: Worker, url: string): Promise<void> {

@@ -15,11 +15,11 @@ import {
   ShieldOff,
   Sparkles,
 } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Favicon, StateBadge } from '../components/common';
 import { useToast } from '../components/Toast';
-import { Badge, Button, Card, CardHeader, Checkbox, ConfirmDialog, Dialog, Dropdown, EmptyState, ErrorState, Input, Select, Spinner, cx } from '../components/ui';
-import { navigate } from '../hooks/useRoute';
+import { Badge, Button, Card, CardHeader, Checkbox, ConfirmDialog, Dialog, Dropdown, EmptyState, ErrorState, Input, Select, Spinner, Tooltip, cx } from '../components/ui';
+import { navigate, useRoute } from '../hooks/useRoute';
 import { useSnapshot } from '../hooks/useSnapshot';
 import { BackgroundError, send } from '../services/messaging';
 import { collectTabs } from '../services/tabs';
@@ -33,7 +33,7 @@ type Filter = 'ALL' | TabState;
 
 const FILTERS: Array<{ value: Filter; label: string }> = [
   { value: 'ALL', label: 'All states' },
-  { value: 'ACTIVE', label: 'Active' },
+  { value: 'ACTIVE', label: 'Viewing now' },
   { value: 'AUTO_MANAGED', label: 'Auto-managed' },
   { value: 'PAUSED', label: 'Paused' },
   { value: 'PROTECTED', label: 'Protected' },
@@ -46,6 +46,13 @@ export function TabManager({ compact = false }: { compact?: boolean }) {
   const toast = useToast();
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<Filter>('ALL');
+  // Dashboard tiles link here as #/tabs?state=UNLOADED etc.
+  const { params } = useRoute();
+  const stateParam = params.get('state');
+  useEffect(() => {
+    if (compact) return;
+    setFilter(FILTERS.some((f) => f.value === stateParam) ? (stateParam as Filter) : 'ALL');
+  }, [stateParam, compact]);
   const [selected, setSelected] = useState<Set<number>>(new Set());
   const [override, setOverride] = useState<number[] | null>(null);
   const [unload, setUnload] = useState<number[] | null>(null);
@@ -88,7 +95,11 @@ export function TabManager({ compact = false }: { compact?: boolean }) {
     run(async () => {
       await send({ type: 'setTabRule', tabIds, rule });
       toast.success(
-        rule === 'protected' ? `Protected ${tabIds.length} tab(s)` : rule === 'allow' ? 'Automatic management allowed' : 'Protection reset to defaults',
+        rule === 'protected'
+          ? `Keeping ${tabIds.length} tab(s) awake: never paused or unloaded`
+          : rule === 'allow'
+            ? 'Automatic management allowed'
+            : `Released ${tabIds.length} tab(s)`,
       );
     });
 
@@ -145,7 +156,7 @@ export function TabManager({ compact = false }: { compact?: boolean }) {
       <Card>
         <CardHeader
           title="Open tabs"
-          subtitle={`${data.counts.total} tabs · ${data.counts.paused} paused · ${data.counts.protected} protected`}
+          subtitle={`${data.counts.total} tabs · ${data.counts.unloaded} unloaded · ${data.counts.protected} protected`}
           actions={
             !compact && (
               <Button size="sm" variant="ghost" icon={<Copy className="h-3.5 w-3.5" />} onClick={() => document.getElementById('duplicates')?.scrollIntoView({ behavior: 'smooth' })}>
@@ -176,10 +187,10 @@ export function TabManager({ compact = false }: { compact?: boolean }) {
           <div className="flex animate-fade-in flex-wrap items-center gap-1.5 border-b border-accent/20 bg-accent/[0.04] px-4 py-2.5">
             <span className="mr-1 rounded-full bg-accent/15 px-2 py-0.5 text-xs font-medium text-accent">{ids.length} selected</span>
             <Button size="sm" disabled={busy} icon={<ShieldCheck className="h-3.5 w-3.5" />} onClick={() => setRule(ids, 'protected')}>
-              Protect
+              Keep awake
             </Button>
             <Button size="sm" disabled={busy} icon={<RotateCcw className="h-3.5 w-3.5" />} onClick={() => setRule(ids, null)}>
-              Reset
+              Release
             </Button>
             <Button size="sm" disabled={busy} icon={<Pause className="h-3.5 w-3.5" />} onClick={() => pause(ids)}>
               Pause
@@ -222,7 +233,15 @@ export function TabManager({ compact = false }: { compact?: boolean }) {
                 {windows.length > 1 && <div className="label border-t border-line bg-white/[0.02] px-4 py-2">Window {wi + 1}</div>}
                 <ul className="divide-y divide-line border-t border-line">
                   {list.map((tab) => (
-                    <TabRow key={tab.id} tab={tab} compact={compact} selected={selected.has(tab.id)} onSelect={(on) => toggle(tab.id, on)} menu={rowMenu(tab)} />
+                    <TabRow
+                      key={tab.id}
+                      tab={tab}
+                      compact={compact}
+                      selected={selected.has(tab.id)}
+                      onSelect={(on) => toggle(tab.id, on)}
+                      onKeepAwake={() => setRule([tab.id], tab.rule === 'protected' ? null : 'protected')}
+                      menu={rowMenu(tab)}
+                    />
                   ))}
                 </ul>
               </div>
@@ -313,19 +332,22 @@ function TabRow({
   compact,
   selected,
   onSelect,
+  onKeepAwake,
   menu,
 }: {
   tab: TabView;
   compact: boolean;
   selected: boolean;
   onSelect: (on: boolean) => void;
+  onKeepAwake: () => void;
   menu: Parameters<typeof Dropdown>[0]['items'];
 }) {
+  const kept = tab.rule === 'protected';
   return (
     <li
       className={cx(
-        'group relative flex items-center gap-3 px-4 py-2.5 transition-colors hover:bg-white/[0.03]',
-        selected && 'bg-accent/[0.06] shadow-[inset_2px_0_0_0_#22d3ee]',
+        'group relative flex items-center gap-3 px-4 py-3 transition-colors hover:bg-white/[0.03]',
+        selected && 'bg-accent/[0.06] shadow-[inset_2px_0_0_0_#4c8dff]',
       )}
     >
       <Checkbox label={`Select ${tab.title}`} checked={selected} onChange={onSelect} />
@@ -343,6 +365,20 @@ function TabRow({
       </button>
       {!compact && <span className="num hidden w-16 shrink-0 text-right text-xs text-fg-subtle sm:inline">{tab.active ? '—' : formatDuration(tab.idleMs)}</span>}
       <StateBadge state={tab.state} />
+      <Tooltip text={kept ? 'Kept awake. Click to release' : 'Keep awake: never pause or unload'}>
+        <button
+          type="button"
+          aria-label={`Keep ${tab.title} awake`}
+          aria-pressed={kept}
+          onClick={onKeepAwake}
+          className={cx(
+            'rounded-md p-1.5 transition-colors',
+            kept ? 'bg-accent/15 text-accent' : 'text-fg-subtle/60 hover:bg-white/[0.06] hover:text-fg',
+          )}
+        >
+          <ShieldCheck className="h-4 w-4" />
+        </button>
+      </Tooltip>
       <Dropdown trigger={<Button variant="ghost" size="sm" aria-label="Tab actions" className="!px-1.5" icon={<MoreHorizontal className="h-4 w-4" />} />} items={menu} />
     </li>
   );

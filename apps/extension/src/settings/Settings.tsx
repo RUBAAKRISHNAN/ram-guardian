@@ -15,7 +15,7 @@ import { formatRelative } from '../utils/format';
 
 function Row({ title, description, children }: { title: string; description?: ReactNode; children: ReactNode }) {
   return (
-    <div className="flex items-center justify-between gap-6 px-4 py-2.5">
+    <div className="flex items-center justify-between gap-6 px-5 py-4">
       <div className="min-w-0">
         <div className="text-sm text-fg">{title}</div>
         {description && <div className="mt-0.5 text-xs text-fg-subtle">{description}</div>}
@@ -101,16 +101,32 @@ export function Settings() {
   const protectedTabs = data.tabs.filter((t) => t.rule === 'protected');
 
   return (
-    <div className="grid gap-4 xl:grid-cols-2">
-      <div className="space-y-4">
+    <div className="max-w-3xl space-y-6">
+      <div className="space-y-6">
         <Card>
-          <CardHeader icon={<SlidersHorizontal className="h-4 w-4" />} title="Automation" />
+          <CardHeader icon={<SlidersHorizontal className="h-4 w-4" />} title="Memory saving" />
           <div className="divide-y divide-line">
+            <Row title="Unload idle tabs to free memory" description="Frees the most memory. Tabs stay in the tab bar and reload when opened.">
+              <Toggle label="Unload idle tabs" checked={s.autoUnload} onChange={(v) => update({ autoUnload: v })} />
+            </Row>
+            {s.autoUnload && (
+              <div className="px-5 py-4">
+                <div className="text-sm">Unload after</div>
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {UNLOAD_PRESETS.map((m) => (
+                    <Button key={m} size="sm" variant={s.unloadAfterMinutes === m ? 'primary' : 'secondary'} onClick={() => update({ unloadAfterMinutes: m })}>
+                      {m < 60 ? `${m} min` : `${m / 60} h`}
+                    </Button>
+                  ))}
+                </div>
+                <p className="mt-1.5 text-xs text-fg-subtle">Sooner under memory pressure. Pinned, audio and protected tabs are never unloaded.</p>
+              </div>
+            )}
             <Row title="Pause idle tabs automatically" description="Pauses media in background tabs. Saves CPU, not memory.">
               <Toggle label="Automatic management" checked={s.autoManage} onChange={(v) => update({ autoManage: v })} />
             </Row>
-            <div className="px-4 py-3">
-              <div className="text-sm">Idle after</div>
+            <div className="px-5 py-4">
+              <div className="text-sm">Pause after</div>
               <div className="mt-2 flex flex-wrap items-center gap-1.5">
                 {INACTIVITY_PRESETS.map((m) => (
                   <Button key={m} size="sm" variant={s.inactivityMinutes === m ? 'primary' : 'secondary'} onClick={() => (setCustom(''), update({ inactivityMinutes: m }))}>
@@ -134,7 +150,7 @@ export function Settings() {
                 />
               </div>
             </div>
-            <div className="px-4 py-3">
+            <div className="px-5 py-4">
               <div className="text-sm">Mode</div>
               <div className="mt-2 grid grid-cols-4 gap-1 rounded-lg border border-line bg-ink-950 p-1" role="radiogroup" aria-label="Optimization mode">
                 {OPTIMIZATION_MODES.map((mode) => (
@@ -155,27 +171,11 @@ export function Settings() {
               </div>
               <p className="mt-1.5 text-xs text-fg-subtle">{MODE_DESCRIPTIONS[s.mode]}</p>
             </div>
-            <Row title="Unload idle tabs to free memory" description="Frees the most memory. Tabs stay in the tab bar and reload when opened.">
-              <Toggle label="Unload idle tabs" checked={s.autoUnload} onChange={(v) => update({ autoUnload: v })} />
-            </Row>
-            {s.autoUnload && (
-              <div className="px-4 py-3">
-                <div className="text-sm">Unload after</div>
-                <div className="mt-2 flex flex-wrap gap-1.5">
-                  {UNLOAD_PRESETS.map((m) => (
-                    <Button key={m} size="sm" variant={s.unloadAfterMinutes === m ? 'primary' : 'secondary'} onClick={() => update({ unloadAfterMinutes: m })}>
-                      {m < 60 ? `${m} min` : `${m / 60} h`}
-                    </Button>
-                  ))}
-                </div>
-                <p className="mt-1.5 text-xs text-fg-subtle">Sooner under memory pressure. Pinned, audio and protected tabs are never unloaded.</p>
-              </div>
-            )}
             <Row title="Raise mode under memory pressure">
               <Toggle label="Escalate with memory pressure" checked={s.autoEscalate} onChange={(v) => update({ autoEscalate: v })} />
             </Row>
             {s.autoEscalate && (
-            <div className="grid grid-cols-3 gap-3 px-4 py-3">
+            <div className="grid grid-cols-3 gap-3 px-5 py-4">
               {(['balanced', 'aggressive', 'emergency'] as const).map((k) => (
                 <label key={k} className="text-xs">
                   <span className="mb-1 block capitalize text-fg-subtle">{k} %</span>
@@ -215,7 +215,7 @@ export function Settings() {
             <Row title="Protect tabs playing audio">
               <Toggle label="Protect audible tabs" checked={s.protectAudible} onChange={(v) => update({ protectAudible: v })} />
             </Row>
-            <div className="px-4 py-3">
+            <div className="px-5 py-4">
               <div className="text-sm">Protected websites</div>
               <form
                 className="mt-2 flex gap-2"
@@ -245,7 +245,7 @@ export function Settings() {
                 </ul>
               )}
             </div>
-            <div className="px-4 py-3">
+            <div className="px-5 py-4">
               <div className="flex items-center justify-between">
                 <span className="text-sm">Protected tabs</span>
                 {protectedTabs.length > 0 && (
@@ -273,7 +273,7 @@ export function Settings() {
         </Card>
       </div>
 
-      <div className="space-y-4">
+      <div className="space-y-6">
         <AccountCard />
 
         <Card>
@@ -354,7 +354,7 @@ export function Settings() {
             <Row title="Offer to pause tabs after sharing">
               <Toggle label="Offer Share & Sleep" checked={s.offerShareAndSleep} onChange={(v) => update({ offerShareAndSleep: v })} />
             </Row>
-            <div className="space-y-2 px-4 py-3">
+            <div className="space-y-2 px-5 py-4">
               <label className="block text-xs text-fg-subtle" htmlFor="profile-label">
                 Shown to receivers as
               </label>

@@ -189,7 +189,7 @@ export function CardHeader({
   actions?: ReactNode;
 }) {
   return (
-    <header className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-line px-4 py-3">
+    <header className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-line px-5 py-4">
       <div className="flex min-w-0 flex-1 items-center gap-2.5">
         {icon && (
           <span className="shrink-0 text-fg-subtle">{icon}</span>
@@ -297,11 +297,11 @@ export function Notice({ tone = 'accent', icon, children }: { tone?: 'accent' | 
 
 export function Tooltip({ text, children }: { text: string; children: ReactNode }) {
   return (
-    <span className="group relative inline-flex">
+    <span className="group/tip relative inline-flex">
       {children}
       <span
         role="tooltip"
-        className="pointer-events-none absolute bottom-full left-1/2 z-50 mb-1.5 -translate-x-1/2 whitespace-nowrap rounded-md bg-ink-800 px-2 py-1 text-2xs text-fg opacity-0 shadow-pop transition-opacity delay-300 group-hover:opacity-100"
+        className="pointer-events-none absolute bottom-full left-1/2 z-50 mb-1.5 -translate-x-1/2 whitespace-nowrap rounded-md bg-ink-800 px-2 py-1 text-2xs text-fg opacity-0 shadow-pop transition-opacity delay-300 group-hover/tip:opacity-100"
       >
         {text}
       </span>

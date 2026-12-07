@@ -6,8 +6,8 @@ import { formatTime } from '../utils/format';
 export const CHART = {
   grid: 'rgba(148,163,209,0.10)',
   axis: '#6b7a9c',
-  accent: '#22d3ee',
-  blue: '#60a5fa',
+  accent: '#4c8dff',
+  blue: '#8b9cf7',
   warn: '#fbbf24',
   ok: '#34d399',
   tooltip: {

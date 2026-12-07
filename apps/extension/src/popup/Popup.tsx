@@ -4,6 +4,7 @@ import { Brand, ModeBadge, RingGauge } from '../components/common';
 import { useToast } from '../components/Toast';
 import { Button, ErrorState, Spinner, Toggle } from '../components/ui';
 import { useSnapshot } from '../hooks/useSnapshot';
+import { Welcome, useWelcomeDone } from '../components/Welcome';
 import { openDashboard, send } from '../services/messaging';
 import type { ManageResult } from '../types';
 import { formatBytes } from '../utils/format';
@@ -13,6 +14,9 @@ export function Popup() {
   const { data, error, refresh } = useSnapshot();
   const toast = useToast();
   const [busy, setBusy] = useState(false);
+  const welcomeDone = useWelcomeDone();
+
+  if (welcomeDone === false) return <div className="w-[340px]"><Welcome compact /></div>;
 
   if (error) return <div className="w-[340px] p-4"><ErrorState message={error} onRetry={refresh} /></div>;
   if (!data) return <div className="w-[340px]"><Spinner /></div>;
@@ -89,20 +93,20 @@ export function Popup() {
             ) : (
               <div className="mt-0.5 text-sm text-fg-muted">Measuring…</div>
             )}
-            <div className="num mt-1 text-xs text-fg-subtle">{counts.total} tabs open</div>
+            <div className="num mt-1 text-xs text-fg-subtle">{memory ? `${formatBytes(memory.available)} free` : ''}</div>
           </div>
         </section>
 
         <div className="grid grid-cols-3 divide-x divide-line rounded-lg border border-line">
           {[
-            { label: 'Active', value: counts.active },
-            { label: 'Unloaded', value: counts.unloaded },
-            { label: 'Protected', value: counts.protected },
-          ].map(({ label, value }) => (
-            <div key={label} className="px-3 py-2">
+            { label: 'Open', value: counts.total, route: 'tabs' },
+            { label: 'Unloaded', value: counts.unloaded, route: 'tabs?state=UNLOADED' },
+            { label: 'Protected', value: counts.protected, route: 'tabs?state=PROTECTED' },
+          ].map(({ label, value, route }) => (
+            <button key={label} className="px-3 py-2 text-left transition-colors hover:bg-white/[0.04]" onClick={() => openDashboard(route)} aria-label={`${label}: ${value}. Show these tabs`}>
               <div className="num text-base font-semibold">{value}</div>
               <div className="text-2xs text-fg-subtle">{label}</div>
-            </div>
+            </button>
           ))}
         </div>
 

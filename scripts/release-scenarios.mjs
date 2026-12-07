@@ -101,6 +101,7 @@ async function launchChromeProfile(label, dir) {
   const { id } = await session.send('Extensions.loadUnpacked', { path: join(EXT, 'dist') });
   const ctx = browser.contexts()[0];
   const worker = ctx.serviceWorkers().find((w) => w.url().includes(id)) ?? (await ctx.waitForEvent('serviceworker', { predicate: (w) => w.url().includes(id) }));
+  await worker.evaluate(() => chrome.storage.local.set({ welcomeDone: true })); // first-run screen is covered by the E2E suite
   const close = async () => {
     await browser.close().catch(() => {});
     proc.kill();
@@ -121,6 +122,7 @@ async function launchProfile(label) {
   });
   const worker = ctx.serviceWorkers()[0] ?? (await ctx.waitForEvent('serviceworker'));
   const id = new URL(worker.url()).host;
+  await worker.evaluate(() => chrome.storage.local.set({ welcomeDone: true })); // first-run screen is covered by the E2E suite
   console.log(`profile ${label}: Playwright Chromium`);
   return { ctx, dir, id, label, worker, close: () => ctx.close() };
 }

@@ -9,6 +9,7 @@ import { ShareCenter } from '../share-center/ShareCenter';
 import { TabManager } from '../tab-manager/TabManager';
 import { WorkspaceManager } from '../workspaces/WorkspaceManager';
 import { Overview } from './Overview';
+import { Welcome, useWelcomeDone } from '../components/Welcome';
 
 const NAV = [
   { path: '', label: 'Dashboard', icon: LayoutDashboard, title: 'Dashboard', render: () => <Overview /> },
@@ -25,6 +26,9 @@ export function App() {
   const current = NAV.find((n) => n.path === path) ?? NAV[0]!;
   const memory = data?.memory;
   const thresholds = data?.settings.memoryThresholds;
+  const welcomeDone = useWelcomeDone();
+  if (welcomeDone === undefined) return null;
+  if (!welcomeDone) return <Welcome />;
 
   return (
     <div className="flex min-h-screen">
@@ -102,8 +106,8 @@ export function App() {
           </nav>
         </div>
 
-        <div className="mx-auto max-w-[1400px] px-4 py-5 sm:px-6 lg:px-8 lg:py-6">
-          <h1 className="mb-5 text-xl font-semibold text-fg">{current.title}</h1>
+        <div className="mx-auto max-w-[1200px] px-4 py-6 sm:px-6 lg:px-10 lg:py-8">
+          <h1 className="mb-6 text-xl font-semibold text-fg">{current.title}</h1>
           <div key={current.path}>
             {current.render()}
           </div>
