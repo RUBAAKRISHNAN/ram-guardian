@@ -1,16 +1,37 @@
 # RAM Guardian
 
-**Optimize Your Browser. Control Your Tabs. Share Your Workspace.**
+A Chrome extension that keeps the browser fast when you have lots of tabs open. It frees memory from idle tabs, lets you
+keep any tab awake, and sends tabs between Chrome profiles and computers with a one-time code or QR code.
 
-RAM Guardian is a Chrome (Manifest V3) extension plus an optional Node.js backend that:
+![Dashboard](docs/screenshots/dashboard.png)
 
-- **frees memory by unloading idle tabs** (opt-in: one switch in the popup). Unloaded tabs stay in the tab bar and reload when clicked. Measured in Google Chrome: 8 heavy tabs went from 1233 MB to 490 MB of private memory,
-- reduces background activity in inactive tabs (pauses media, relies on Chrome's throttling),
-- gives you full control with **Never Pause This Tab / This Website** protection,
-- shows **real** system memory measurements (`chrome.system.memory`),
-- detects duplicate tabs, saves and restores **workspaces**,
-- sends tabs **between Chrome profiles, Google accounts and computers** with a one-time code or QR code,
-- has a one-click **Gaming Mode** and an **Analytics** dashboard.
+## Highlights
+
+- **Measured memory saving:** 8 heavy tabs in Google Chrome 158 went from **1235 MB to 462 MB** of private memory
+  (**−63%**), measured from Windows process counters. Tabs stay open and reload when clicked.
+- **Adapts to memory pressure:** idle tabs are unloaded sooner as system memory fills up (Normal → Emergency modes).
+- **User control:** per-tab **Keep awake**, protected websites, pinned and audio tabs never touched; nothing is ever closed.
+- **Cross-device tab sharing:** one-time codes stored only as peppered hashes, single use, expiring, rate-limited,
+  with a QR handoff that keeps the code out of server logs.
+- **Workspaces, duplicate finder, analytics** and a side panel.
+- **Tested:** 121 unit tests, Playwright end-to-end tests, and 22 release scenarios run in real Google Chrome across
+  two profiles (service-worker restarts, server offline, expired and reused codes).
+
+**Live API:** <https://ram-guardian-api.onrender.com/api/health> (Render + Neon; the free instance sleeps when idle).
+
+| Tab Manager | Popup | First run |
+| --- | --- | --- |
+| ![Tab Manager](docs/screenshots/tab-manager.png) | ![Popup](docs/screenshots/popup.png) | ![Welcome](docs/screenshots/welcome.png) |
+
+## Tech stack
+
+| Part | Technology |
+| --- | --- |
+| Extension | Chrome Manifest V3, React 18, TypeScript, Vite, Tailwind CSS |
+| Backend | Node.js, Express, Zod, Drizzle ORM, PostgreSQL, bcrypt |
+| Shared | One package of types and validation used by both sides |
+| Testing | Vitest (with an in-memory PostgreSQL), Playwright, scripted real-Chrome release runs |
+| Deployment | Render (API) and Neon (PostgreSQL) |
 
 Everything local works with no server. Cloud features (sharing, workspace sync, cloud analytics) need the backend and an account.
 
