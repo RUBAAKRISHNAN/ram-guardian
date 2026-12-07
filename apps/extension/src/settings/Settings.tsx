@@ -1,5 +1,5 @@
 import { EXPIRATION_MINUTES, normalizeDomainRule, OPTIMIZATION_MODES, type Device } from '@ram-guardian/shared';
-import { Globe, Laptop, Lock, Plus, Server, Share2, ShieldCheck, SlidersHorizontal, Trash2, X } from 'lucide-react';
+import { Globe, Laptop, Lock, Plus, Share2, ShieldCheck, SlidersHorizontal, Trash2, X } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { AccountCard } from '../components/AccountCard';
 import { MODE_DESCRIPTIONS } from '../background/policy';
@@ -15,7 +15,7 @@ import { formatRelative } from '../utils/format';
 
 function Row({ title, description, children }: { title: string; description?: ReactNode; children: ReactNode }) {
   return (
-    <div className="flex items-center justify-between gap-6 px-4 py-3">
+    <div className="flex items-center justify-between gap-6 px-4 py-2.5">
       <div className="min-w-0">
         <div className="text-sm text-fg">{title}</div>
         {description && <div className="mt-0.5 text-xs text-fg-subtle">{description}</div>}
@@ -104,13 +104,13 @@ export function Settings() {
     <div className="grid gap-4 xl:grid-cols-2">
       <div className="space-y-4">
         <Card>
-          <CardHeader icon={<SlidersHorizontal className="h-4 w-4" />} title="Background activity management" />
+          <CardHeader icon={<SlidersHorizontal className="h-4 w-4" />} title="Automation" />
           <div className="divide-y divide-line">
-            <Row title="Automatic management" description="Manage inactive tabs after the inactivity duration. Tabs are never closed or unloaded automatically.">
+            <Row title="Manage idle tabs automatically" description="Tabs are never closed or unloaded.">
               <Toggle label="Automatic management" checked={s.autoManage} onChange={(v) => update({ autoManage: v })} />
             </Row>
             <div className="px-4 py-3">
-              <div className="text-sm">Inactivity duration</div>
+              <div className="text-sm">Idle after</div>
               <div className="mt-2 flex flex-wrap items-center gap-1.5">
                 {INACTIVITY_PRESETS.map((m) => (
                   <Button key={m} size="sm" variant={s.inactivityMinutes === m ? 'primary' : 'secondary'} onClick={() => (setCustom(''), update({ inactivityMinutes: m }))}>
@@ -133,33 +133,36 @@ export function Settings() {
                   aria-label="Custom inactivity minutes"
                 />
               </div>
-              <p className="mt-1.5 text-xs text-fg-subtle">Scaled by mode: Normal ×2, Balanced ×1, Aggressive ×½, Emergency ×¼.</p>
             </div>
             <div className="px-4 py-3">
-              <div className="text-sm">Optimization mode</div>
-              <div className="mt-2 grid grid-cols-2 gap-2">
+              <div className="text-sm">Mode</div>
+              <div className="mt-2 grid grid-cols-4 gap-1 rounded-lg border border-line bg-ink-950 p-1" role="radiogroup" aria-label="Optimization mode">
                 {OPTIMIZATION_MODES.map((mode) => (
                   <button
                     key={mode}
+                    role="radio"
+                    aria-checked={s.mode === mode}
+                    title={MODE_DESCRIPTIONS[mode]}
                     onClick={() => update({ mode })}
                     className={cx(
-                      'rounded-lg border p-2.5 text-left transition-colors',
-                      s.mode === mode ? 'border-accent/50 bg-accent-soft' : 'border-line bg-ink-850 hover:border-line-strong',
+                      'rounded-md py-1.5 text-xs transition-colors',
+                      s.mode === mode ? 'bg-ink-700 font-medium text-fg' : 'text-fg-muted hover:text-fg',
                     )}
                   >
-                    <div className="text-xs font-semibold">{mode.charAt(0) + mode.slice(1).toLowerCase()}</div>
-                    <div className="mt-0.5 text-2xs leading-snug text-fg-subtle">{MODE_DESCRIPTIONS[mode]}</div>
+                    {mode.charAt(0) + mode.slice(1).toLowerCase()}
                   </button>
                 ))}
               </div>
+              <p className="mt-1.5 text-xs text-fg-subtle">{MODE_DESCRIPTIONS[s.mode]}</p>
             </div>
-            <Row title="Escalate with memory pressure" description="Raise the effective mode when system memory crosses the thresholds below.">
+            <Row title="Raise mode under memory pressure">
               <Toggle label="Escalate with memory pressure" checked={s.autoEscalate} onChange={(v) => update({ autoEscalate: v })} />
             </Row>
+            {s.autoEscalate && (
             <div className="grid grid-cols-3 gap-3 px-4 py-3">
               {(['balanced', 'aggressive', 'emergency'] as const).map((k) => (
                 <label key={k} className="text-xs">
-                  <span className="label mb-1 block">{k} at %</span>
+                  <span className="mb-1 block capitalize text-fg-subtle">{k} %</span>
                   <Input
                     type="number"
                     min={10}
@@ -180,7 +183,8 @@ export function Settings() {
                 </label>
               ))}
             </div>
-            <Row title="Memory pressure notifications" description="Notify at the emergency threshold (at most every 30 minutes).">
+            )}
+            <Row title="Notify on high memory">
               <Toggle label="Pressure notifications" checked={s.pressureNotifications} onChange={(v) => update({ pressureNotifications: v })} />
             </Row>
           </div>
@@ -189,10 +193,10 @@ export function Settings() {
         <Card>
           <CardHeader icon={<ShieldCheck className="h-4 w-4" />} title="Protection" />
           <div className="divide-y divide-line">
-            <Row title="Protect pinned tabs" description="Default on. Individual pinned tabs can still be opted in.">
+            <Row title="Protect pinned tabs">
               <Toggle label="Protect pinned tabs" checked={s.protectPinned} onChange={(v) => update({ protectPinned: v })} />
             </Row>
-            <Row title="Protect tabs playing audio" description="Strongly recommended — audio is never interrupted while on.">
+            <Row title="Protect tabs playing audio">
               <Toggle label="Protect audible tabs" checked={s.protectAudible} onChange={(v) => update({ protectAudible: v })} />
             </Row>
             <div className="px-4 py-3">
@@ -210,7 +214,7 @@ export function Settings() {
                 </Button>
               </form>
               {Object.keys(domainRules).length === 0 ? (
-                <p className="mt-2 text-xs text-fg-subtle">No protected websites. Subdomains are included automatically.</p>
+                <p className="mt-2 text-xs text-fg-subtle">None yet. Subdomains are included.</p>
               ) : (
                 <ul className="mt-2 flex flex-wrap gap-1.5">
                   {Object.values(domainRules).map((r) => (
@@ -235,7 +239,7 @@ export function Settings() {
                 )}
               </div>
               {protectedTabs.length === 0 ? (
-                <p className="mt-1 text-xs text-fg-subtle">Use “Never pause this tab” in the Tab Manager.</p>
+                <p className="mt-1 text-xs text-fg-subtle">None. Set from the Tab Manager.</p>
               ) : (
                 <ul className="mt-2 space-y-1">
                   {protectedTabs.map((t) => (
@@ -257,14 +261,14 @@ export function Settings() {
         <AccountCard />
 
         <Card>
-          <CardHeader icon={<Lock className="h-4 w-4" />} title="Permissions & privacy" />
+          <CardHeader icon={<Lock className="h-4 w-4" />} title="Privacy & permissions" />
           <div className="divide-y divide-line">
             <Row
-              title="Website access for media pausing"
+              title="Media pausing"
               description={
                 data.hostAccess
-                  ? 'Granted. RAM Guardian injects a tiny pause/resume script only into tabs it manages.'
-                  : 'Optional. Without it, idle tabs rely on Chrome’s native background throttling only.'
+                  ? 'Website access granted.'
+                  : 'Needs website access. Otherwise Chrome’s own throttling applies.'
               }
             >
               {data.hostAccess ? (
@@ -292,7 +296,7 @@ export function Settings() {
                 </Button>
               )}
             </Row>
-            <Row title="Download awareness" description="Optional. Lets RAM Guardian be extra careful while downloads are running.">
+            <Row title="Download awareness" description="Be careful while downloads run.">
               <Toggle
                 label="Download awareness"
                 checked={downloadsGranted}
@@ -305,13 +309,13 @@ export function Settings() {
                 }}
               />
             </Row>
-            <Row title="Cloud analytics" description="Upload event types and counts (never URLs or titles) to your account hourly.">
+            <Row title="Cloud analytics" description="Counts only, never URLs or titles.">
               <Toggle label="Cloud analytics" checked={s.cloudAnalytics} onChange={(v) => update({ cloudAnalytics: v })} />
             </Row>
-            <Row title="Cloud workspace sync" description="Store workspace URLs in your account so other profiles can use them.">
+            <Row title="Sync workspaces to account">
               <Toggle label="Cloud workspace sync" checked={s.cloudWorkspaces} onChange={(v) => update({ cloudWorkspaces: v })} />
             </Row>
-            <Row title="Clear local data" description="Deletes local history, memory samples and analytics. Rules and workspaces are kept.">
+            <Row title="Clear local data" description="Rules and workspaces are kept.">
               <Button size="sm" variant="danger" icon={<Trash2 className="h-3.5 w-3.5" />} onClick={() => setConfirmClear(true)}>
                 Clear
               </Button>
@@ -320,7 +324,7 @@ export function Settings() {
         </Card>
 
         <Card>
-          <CardHeader icon={<Share2 className="h-4 w-4" />} title="Sharing preferences" />
+          <CardHeader icon={<Share2 className="h-4 w-4" />} title="Sharing" />
           <div className="divide-y divide-line">
             <Row title="Default expiration">
               <Select className="w-36" value={String(s.defaultShareExpiryMinutes)} onChange={(e) => update({ defaultShareExpiryMinutes: Number(e.target.value) })} aria-label="Default expiration">
@@ -331,16 +335,16 @@ export function Settings() {
                 ))}
               </Select>
             </Row>
-            <Row title="Offer Share & Sleep" description="After a transfer is received, offer to pause the original tabs. Never automatic.">
+            <Row title="Offer to pause tabs after sharing">
               <Toggle label="Offer Share & Sleep" checked={s.offerShareAndSleep} onChange={(v) => update({ offerShareAndSleep: v })} />
             </Row>
             <div className="space-y-2 px-4 py-3">
-              <label className="label block" htmlFor="profile-label">
-                Profile label (shown to receivers)
+              <label className="block text-xs text-fg-subtle" htmlFor="profile-label">
+                Shown to receivers as
               </label>
               <Input id="profile-label" value={profileLabel} maxLength={100} onChange={(e) => setProfileLabel(e.target.value)} onBlur={() => profileLabel.trim() && update({ profileLabel: profileLabel.trim() })} />
-              <label className="label block pt-1" htmlFor="server-url">
-                <Server className="mr-1 inline h-3 w-3" /> Server URL
+              <label className="block pt-1 text-xs text-fg-subtle" htmlFor="server-url">
+                Server URL
               </label>
               <Input
                 id="server-url"
@@ -381,7 +385,7 @@ export function Settings() {
 
         {auth && (
           <Card>
-            <CardHeader icon={<Laptop className="h-4 w-4" />} title="Devices" subtitle="Browser profiles signed in to your account" />
+            <CardHeader icon={<Laptop className="h-4 w-4" />} title="Devices" />
             {devices === null ? (
               <Spinner />
             ) : devices.length === 0 ? (

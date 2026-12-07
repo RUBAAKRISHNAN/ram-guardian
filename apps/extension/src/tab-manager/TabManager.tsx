@@ -204,7 +204,7 @@ export function TabManager({ compact = false }: { compact?: boolean }) {
         )}
 
         {tabs.length === 0 ? (
-          <EmptyState title="No tabs match" body="Try a different search or filter." />
+          <EmptyState title="No tabs match" />
         ) : (
           <div>
             <div className="flex items-center gap-3 px-4 py-2 text-2xs text-fg-subtle">
@@ -235,7 +235,7 @@ export function TabManager({ compact = false }: { compact?: boolean }) {
       <ConfirmDialog
         open={override !== null}
         title="Override protection?"
-        body="One or more selected tabs are protected (by you, a protected website rule, or because they are pinned). Pause their background activity anyway? Tabs playing audio are never paused."
+        body="Some selected tabs are protected. Pause them anyway? Tabs playing audio are never paused."
         confirmLabel="Pause anyway"
         onCancel={() => setOverride(null)}
         onConfirm={() => {
@@ -339,7 +339,6 @@ function TabRow({
           {tab.rule === 'allow' && <Badge tone="blue">Allowed</Badge>}
         </div>
         <div className="truncate text-xs text-fg-subtle">{compact ? hostnameOf(tab.url) ?? tab.url : tab.url}</div>
-        {!compact && <div className="truncate text-2xs text-fg-subtle/80">{tab.reason}</div>}
       </button>
       {!compact && <span className="num hidden w-16 shrink-0 text-right text-xs text-fg-subtle sm:inline">{tab.active ? '—' : formatDuration(tab.idleMs)}</span>}
       <StateBadge state={tab.state} />

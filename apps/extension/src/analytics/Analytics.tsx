@@ -44,7 +44,7 @@ export function Analytics() {
   return (
     <div className="space-y-4">
       <Card>
-        <CardHeader icon={<Activity className="h-4 w-4" />} title="Right now" subtitle="Live state from the background engine" actions={<Badge tone="ok">Measured</Badge>} />
+        <CardHeader icon={<Activity className="h-4 w-4" />} title="Right now" />
         <div className="grid grid-cols-2 gap-4 p-4 md:grid-cols-5">
           <Stat label="Open tabs" value={snap.counts.total} />
           <Stat label="Active" value={snap.counts.active} tone="ok" />
@@ -56,13 +56,13 @@ export function Analytics() {
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Card>
-          <CardHeader icon={<Cpu className="h-4 w-4" />} title="System memory — last 24 hours" subtitle={`${memory.length} samples from chrome.system.memory`} actions={<Badge tone="ok">Measured</Badge>} />
+          <CardHeader icon={<Cpu className="h-4 w-4" />} title="Memory · last 24 hours" />
           <div className="p-3">
-            {memory.length < 2 ? <EmptyState title="Collecting samples" body="A sample is taken every minute." /> : <MemoryChart samples={downsample(memory, 240)} />}
+            {memory.length < 2 ? <EmptyState title="Collecting samples…" /> : <MemoryChart samples={downsample(memory, 240)} />}
           </div>
         </Card>
         <Card>
-          <CardHeader icon={<Cpu className="h-4 w-4" />} title="Daily memory utilization" subtitle="Average and peak per day" actions={<Badge tone="ok">Measured</Badge>} />
+          <CardHeader icon={<Cpu className="h-4 w-4" />} title="Daily memory" subtitle="Average and peak" />
           <div className="p-4">
             {memoryAvgDays.length === 0 ? (
               <EmptyState title="No daily data yet" />
@@ -88,13 +88,13 @@ export function Analytics() {
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Card>
-          <CardHeader icon={<BarChart3 className="h-4 w-4" />} title="Daily activity" subtitle="Last 14 days" />
+          <CardHeader icon={<BarChart3 className="h-4 w-4" />} title="Daily activity · 14 days" />
           <div className="p-3">
             <ActivityBars data={days} xKey="label" />
           </div>
         </Card>
         <Card>
-          <CardHeader icon={<BarChart3 className="h-4 w-4" />} title="Weekly activity" subtitle="Last 6 weeks" />
+          <CardHeader icon={<BarChart3 className="h-4 w-4" />} title="Weekly activity · 6 weeks" />
           <div className="p-3">
             <ActivityBars data={weeks} xKey="label" />
           </div>
@@ -103,7 +103,7 @@ export function Analytics() {
 
       <div className="grid gap-4 lg:grid-cols-3">
         <Card>
-          <CardHeader title="Optimization totals" subtitle="Last 90 days, this profile" />
+          <CardHeader title="Totals · 90 days" />
           <div className="grid grid-cols-2 gap-4 p-4">
             <Stat label="Paused" value={pausedTotal} tone="warn" />
             <Stat label="Resumed" value={resumedTotal} tone="ok" />
@@ -114,7 +114,7 @@ export function Analytics() {
           </div>
         </Card>
         <Card>
-          <CardHeader icon={<ArrowLeftRight className="h-4 w-4" />} title="Transfers" subtitle={auth ? 'From your account' : 'Sign in to see transfer statistics'} />
+          <CardHeader icon={<ArrowLeftRight className="h-4 w-4" />} title="Transfers" />
           <div className="grid grid-cols-2 gap-4 p-4">
             {cloud ? (
               <>
@@ -129,10 +129,10 @@ export function Analytics() {
           </div>
         </Card>
         <Card>
-          <CardHeader icon={<FlaskConical className="h-4 w-4" />} title="Estimated impact" subtitle="System memory 5 min before vs after" actions={<Badge tone="warn">Estimate</Badge>} />
+          <CardHeader icon={<FlaskConical className="h-4 w-4" />} title="Estimated impact" actions={<Badge tone="warn">Estimate</Badge>} />
           <div className="p-4">
             {impact.length === 0 ? (
-              <p className="text-xs text-fg-subtle">Run Optimize Now or Gaming Mode to see before/after measurements.</p>
+              <p className="text-xs text-fg-subtle">No measurements yet.</p>
             ) : (
               <ul className="space-y-1.5 text-xs">
                 {impact.map((i) => (
@@ -149,7 +149,7 @@ export function Analytics() {
               </ul>
             )}
             <p className="mt-3 text-2xs leading-relaxed text-fg-subtle">
-              System-wide and correlational: other apps also change memory use. RAM Guardian never estimates per-tab memory.
+              System memory 5 min before vs after. Other apps affect this too.
             </p>
           </div>
         </Card>

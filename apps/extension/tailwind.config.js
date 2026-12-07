@@ -4,21 +4,21 @@ export default {
   theme: {
     extend: {
       colors: {
-        // Design tokens. Surfaces step up in lightness; accents are used sparingly.
+        // Neutral surfaces, one accent. Status colours are reserved for state.
         ink: {
-          950: '#05070f',
-          900: '#0a0e1c',
-          850: '#0e1324',
-          800: '#121a30',
-          700: '#1a2440',
-          600: '#253153',
+          950: '#0c0d10',
+          900: '#121317',
+          850: '#16181d',
+          800: '#1c1f25',
+          700: '#262a32',
+          600: '#353a45',
         },
-        line: { DEFAULT: 'rgba(148,163,209,0.10)', strong: 'rgba(148,163,209,0.18)' },
-        fg: { DEFAULT: '#eef2fb', muted: '#a3b0cc', subtle: '#6b7a9c' },
-        accent: { DEFAULT: '#22d3ee', strong: '#06b6d4', blue: '#60a5fa', violet: '#a78bfa', soft: 'rgba(34,211,238,0.10)' },
-        ok: '#34d399',
-        warn: '#fbbf24',
-        danger: '#fb7185',
+        line: { DEFAULT: 'rgba(255,255,255,0.07)', strong: 'rgba(255,255,255,0.12)' },
+        fg: { DEFAULT: '#e8eaee', muted: '#a0a6b2', subtle: '#6e7481' },
+        accent: { DEFAULT: '#4c8dff', strong: '#3a7bef', blue: '#8b9cf7', violet: '#8b9cf7', soft: 'rgba(76,141,255,0.12)' },
+        ok: '#3ecf8e',
+        warn: '#f5b74f',
+        danger: '#f2696f',
       },
       fontFamily: {
         sans: ['Inter', 'Segoe UI Variable Text', 'Segoe UI', 'system-ui', '-apple-system', 'sans-serif'],
@@ -27,19 +27,13 @@ export default {
       fontSize: {
         '2xs': ['0.6875rem', { lineHeight: '1rem' }],
       },
-      borderRadius: { lg: '0.625rem', xl: '0.875rem', '2xl': '1.125rem' },
-      backgroundImage: {
-        'brand-gradient': 'linear-gradient(135deg, #22d3ee 0%, #60a5fa 55%, #a78bfa 100%)',
-        'card-sheen': 'linear-gradient(180deg, rgba(255,255,255,0.035) 0%, rgba(255,255,255,0.01) 100%)',
-      },
+      borderRadius: { lg: '0.5rem', xl: '0.625rem', '2xl': '0.75rem' },
       boxShadow: {
-        card: '0 1px 0 rgba(255,255,255,0.04) inset, 0 12px 32px -16px rgba(0,0,0,0.75)',
-        pop: '0 24px 64px -16px rgba(0,0,0,0.8), 0 0 0 1px rgba(148,163,209,0.12)',
-        glow: '0 8px 28px -8px rgba(34,211,238,0.55)',
-        'glow-sm': '0 0 0 1px rgba(34,211,238,0.35), 0 4px 16px -6px rgba(34,211,238,0.45)',
+        card: 'none',
+        pop: '0 16px 48px -12px rgba(0,0,0,0.7), 0 0 0 1px rgba(255,255,255,0.08)',
       },
       keyframes: {
-        'fade-in': { from: { opacity: '0', transform: 'translateY(4px)' }, to: { opacity: '1', transform: 'none' } },
+        'fade-in': { from: { opacity: '0' }, to: { opacity: '1' } },
         'scale-in': { from: { opacity: '0', transform: 'scale(0.97)' }, to: { opacity: '1', transform: 'none' } },
       },
       animation: { 'fade-in': 'fade-in 180ms ease-out', 'scale-in': 'scale-in 160ms ease-out' },

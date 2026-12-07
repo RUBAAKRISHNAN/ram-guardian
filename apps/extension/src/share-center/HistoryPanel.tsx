@@ -49,7 +49,7 @@ export function HistoryPanel() {
       ) : !data ? (
         <Spinner />
       ) : data.items.length === 0 ? (
-        <EmptyState icon={<History className="h-5 w-5" />} title="No transfers yet" body="Sent and received transfers appear here." />
+        <EmptyState icon={<History className="h-5 w-5" />} title="No transfers yet" />
       ) : (
         <>
           <table className="w-full text-left text-xs">

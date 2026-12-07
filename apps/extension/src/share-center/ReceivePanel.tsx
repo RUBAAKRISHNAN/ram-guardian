@@ -65,7 +65,7 @@ export function ReceivePanel({ initialCode }: { initialCode: string }) {
   return (
     <div className="space-y-4">
       <Card>
-        <CardHeader icon={<KeyRound className="h-4 w-4" />} title="Receive tabs" subtitle="Enter the code shown on the sending profile or device" />
+        <CardHeader icon={<KeyRound className="h-4 w-4" />} title="Receive tabs" />
         <form onSubmit={lookup} className="flex flex-wrap items-center gap-2 p-4">
           <Input
             className="w-64"

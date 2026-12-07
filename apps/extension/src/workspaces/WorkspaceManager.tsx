@@ -124,7 +124,6 @@ export function WorkspaceManager() {
         <CardHeader
           icon={<FolderOpen className="h-4 w-4" />}
           title="Workspaces"
-          subtitle="Saved sets of tabs you can restore or share"
           actions={
             <>
               {settings?.cloudWorkspaces && (
@@ -170,10 +169,9 @@ export function WorkspaceManager() {
           <EmptyState
             icon={<FolderOpen className="h-5 w-5" />}
             title="No workspaces yet"
-            body="Save the tabs of a window as a workspace — College, Development, Job Search — and reopen them any time."
             action={
               <Button variant="primary" size="sm" onClick={() => setDialog({ kind: 'create' })}>
-                Create your first workspace
+                Create workspace
               </Button>
             }
           />
@@ -256,7 +254,6 @@ export function WorkspaceManager() {
               </Button>
             ))}
           </div>
-          <p className="text-xs">Tip: to save specific tabs, select them in the Tab Manager and choose “Save workspace”.</p>
         </div>
       </Dialog>
 

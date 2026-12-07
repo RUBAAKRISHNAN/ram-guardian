@@ -24,7 +24,7 @@ export function ShareCenter() {
   if (!loading && !auth) {
     return (
       <div className="mx-auto max-w-lg space-y-4">
-        <AccountCard reason="Chrome profiles are isolated, so sharing goes through the RAM Guardian server. Sign in on both profiles or devices." />
+        <AccountCard reason="Sign in on both profiles to share tabs." />
       </div>
     );
   }

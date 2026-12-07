@@ -39,7 +39,7 @@ export function DuplicatesPanel({ tabs, onChanged }: { tabs: TabView[]; onChange
         <CardHeader
           icon={<Copy className="h-4 w-4" />}
           title="Duplicate tabs"
-          subtitle={groups.length ? `${groups.length} URL(s) open more than once · ${extra} extra tab(s)` : 'Compared by normalized URL'}
+          subtitle={groups.length ? `${groups.length} URL(s) open more than once · ${extra} extra tab(s)` : undefined}
           actions={
             groups.length > 0 && (
               <>
@@ -57,7 +57,7 @@ export function DuplicatesPanel({ tabs, onChanged }: { tabs: TabView[]; onChange
           }
         />
         {groups.length === 0 ? (
-          <EmptyState icon={<Copy className="h-5 w-5" />} title="No duplicate tabs" body="Every open page is unique." />
+          <EmptyState icon={<Copy className="h-5 w-5" />} title="No duplicate tabs" />
         ) : (
           <div className="divide-y divide-line">
             {groups.map((g) => (

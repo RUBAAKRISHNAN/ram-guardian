@@ -1,3 +1,4 @@
+import { loginSchema, registerSchema } from '@ram-guardian/shared';
 import { CloudOff, LogIn, LogOut, UserRound } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { useAuth } from '../hooks/useAuth';
@@ -23,7 +24,7 @@ export function AccountCard({ reason }: { reason?: string }) {
         <CardHeader
           icon={<UserRound className="h-4 w-4" />}
           title={auth.user.name}
-          subtitle={`${auth.user.email} · session expires ${new Date(auth.expiresAt).toLocaleDateString()}`}
+          subtitle={auth.user.email}
           actions={
             <Button
               size="sm"
@@ -44,13 +45,28 @@ export function AccountCard({ reason }: { reason?: string }) {
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    setBusy(true);
     setError(null);
+    // Same schema the server enforces, so mistakes are caught here with a clear message.
+    const checked = mode === 'register' ? registerSchema.safeParse({ name, email, password }) : loginSchema.safeParse({ email, password });
+    if (!checked.success) {
+      const field = checked.error.issues[0]?.path[0];
+      setError(
+        field === 'name'
+          ? 'Enter your name.'
+          : field === 'email'
+            ? 'Enter a valid email address.'
+            : mode === 'register'
+              ? 'Password needs 10–128 characters, including letters and numbers.'
+              : 'Enter your password.',
+      );
+      return;
+    }
+    setBusy(true);
     try {
       if (mode === 'login') await login(email, password);
       else await register(name, email, password);
       setPassword('');
-      toast.success('Signed in. This browser profile is registered as a device.');
+      toast.success('Signed in');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Sign-in failed');
     } finally {
@@ -60,7 +76,7 @@ export function AccountCard({ reason }: { reason?: string }) {
 
   return (
     <Card>
-      <CardHeader icon={<CloudOff className="h-4 w-4" />} title="Sign in for cloud features" subtitle={reason ?? 'Required for cross-profile sharing and cloud sync'} />
+      <CardHeader icon={<CloudOff className="h-4 w-4" />} title="Account" subtitle={reason ?? 'Sign in to share tabs across profiles.'} />
       <form onSubmit={submit} className="space-y-3 p-4">
         {error && <ErrorState message={error} />}
         {mode === 'register' && (
@@ -69,14 +85,15 @@ export function AccountCard({ reason }: { reason?: string }) {
         <Input type="email" placeholder="Email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required aria-label="Email" />
         <Input
           type="password"
-          placeholder={mode === 'register' ? 'Password (10+ chars, letters and numbers)' : 'Password'}
+          placeholder="Password"
           autoComplete={mode === 'register' ? 'new-password' : 'current-password'}
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           required
-          minLength={mode === 'register' ? 10 : 1}
+          maxLength={128}
           aria-label="Password"
         />
+        {mode === 'register' && <p className="text-xs text-fg-subtle">At least 10 characters, with letters and numbers.</p>}
         <div className="flex items-center justify-between">
           <button type="button" className="text-xs text-accent hover:underline" onClick={() => setMode(mode === 'login' ? 'register' : 'login')}>
             {mode === 'login' ? 'Create an account' : 'I already have an account'}

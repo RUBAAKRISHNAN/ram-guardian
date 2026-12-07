@@ -37,7 +37,7 @@ export function ShareSleepOffers() {
   return (
     <>
       <Card>
-        <CardHeader icon={<Moon className="h-4 w-4" />} title="Share & Sleep" subtitle="Transfers received on another profile" />
+        <CardHeader icon={<Moon className="h-4 w-4" />} title="Share & Sleep" />
         <ul className="divide-y divide-line">
           {offers.map((offer) => (
             <li key={offer.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">

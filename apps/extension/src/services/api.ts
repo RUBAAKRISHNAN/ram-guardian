@@ -70,10 +70,14 @@ async function request<T>(path: string, init: { method?: string; body?: unknown;
     throw new ApiError('Cannot reach the RAM Guardian server. Local features keep working.', 0, 'offline');
   }
   if (res.status === 204) return undefined as T;
-  const json = (await res.json().catch(() => null)) as { error?: { code: string; message: string } } | null;
+  const json = (await res.json().catch(() => null)) as {
+    error?: { code: string; message: string; details?: Array<{ path?: string; message?: string }> };
+  } | null;
   if (!res.ok) {
     if (res.status === 401) await setAuth(null);
-    throw new ApiError(json?.error?.message ?? `Request failed (${res.status})`, res.status, json?.error?.code ?? 'error');
+    // Validation errors carry the specific reason (e.g. "Password must contain letters and numbers") in details.
+    const detail = json?.error?.details?.find((d) => d.message)?.message;
+    throw new ApiError(detail ?? json?.error?.message ?? `Request failed (${res.status})`, res.status, json?.error?.code ?? 'error');
   }
   return json as T;
 }

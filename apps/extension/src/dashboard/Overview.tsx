@@ -10,7 +10,6 @@ import { useAuth } from '../hooks/useAuth';
 import { navigate } from '../hooks/useRoute';
 import { useSnapshot } from '../hooks/useSnapshot';
 import { useStorageValue } from '../hooks/useStorage';
-import { MODE_DESCRIPTIONS } from '../background/policy';
 import { api } from '../services/api';
 import { send } from '../services/messaging';
 import type { EngineEvent, LocalWorkspace, ManageResult, MemorySample } from '../types';
@@ -61,26 +60,23 @@ export function Overview() {
         <Notice tone="warn" icon={<Gauge className="h-4 w-4" />}>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span>
-              System memory is at {m!.utilization}%. Optional: unload idle tabs to free memory. They stay in the tab strip and reload when clicked.
+              Memory is at {m!.utilization}%. Unloading idle tabs can free some.
             </span>
-            <Button size="sm" variant="danger" onClick={() => navigate('tabs')}>
-              Review {idleUnprotected.length} idle tab(s)
-            </Button>
+            {idleUnprotected.length > 0 && (
+              <Button size="sm" variant="danger" onClick={() => navigate('tabs')}>
+                Review {idleUnprotected.length} idle {idleUnprotected.length === 1 ? 'tab' : 'tabs'}
+              </Button>
+            )}
           </div>
         </Notice>
       )}
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <Card className="lg:col-span-2">
-          <CardHeader
-            icon={<Cpu className="h-4 w-4" />}
-            title="Resource overview"
-            subtitle="chrome.system.memory · sampled every minute"
-            actions={<Badge tone="ok">Measured</Badge>}
-          />
+          <CardHeader icon={<Cpu className="h-4 w-4" />} title="Memory" />
           <div className="flex flex-col items-center gap-6 p-5 sm:flex-row sm:items-center">
             {m ? (
-              <RingGauge value={m.utilization} warnAt={settings.memoryThresholds.aggressive} dangerAt={settings.memoryThresholds.emergency} caption="in use" />
+              <RingGauge value={m.utilization} warnAt={settings.memoryThresholds.aggressive} dangerAt={settings.memoryThresholds.emergency} caption="used" />
             ) : (
               <div className="flex h-[132px] w-[132px] shrink-0 items-center justify-center rounded-full border border-dashed border-line-strong text-xs text-fg-subtle">
                 Not measured
@@ -89,30 +85,28 @@ export function Overview() {
             <div className="grid w-full flex-1 grid-cols-2 gap-x-4 gap-y-5">
               <Stat label="Total RAM" value={m ? formatBytes(m.capacity) : '—'} />
               <Stat label="Available" value={m ? formatBytes(m.available) : '—'} tone="ok" />
-              <Stat label="In use" value={m ? formatBytes(m.capacity - m.available) : '—'} hint={m ? `${m.utilization}% utilization` : undefined} />
+              <Stat label="In use" value={m ? formatBytes(m.capacity - m.available) : '—'} />
               <Stat label="Last sample" value={m ? formatRelative(m.t) : '—'} />
             </div>
           </div>
           <div className="border-t border-line p-3">
             {memory.length < 2 ? (
-              <EmptyState title="Collecting memory samples" body="The chart fills in as samples are taken." />
+              <EmptyState title="Collecting samples…" />
             ) : (
               <MemoryChart samples={downsample(memory.slice(-180), 120)} height={180} />
             )}
           </div>
-          <p className="px-4 pb-3 text-2xs text-fg-subtle">Per-process browser data is not exposed to extensions in stable Chrome, so it is not shown.</p>
         </Card>
 
         <Card>
-          <CardHeader icon={<Sparkles className="h-4 w-4" />} title="Optimization status" actions={<ModeBadge mode={effectiveMode} />} />
+          <CardHeader icon={<Sparkles className="h-4 w-4" />} title="Optimization" actions={<ModeBadge mode={effectiveMode} />} />
           <div className="space-y-4 p-4 text-xs text-fg-muted">
-            <p className="leading-relaxed">{MODE_DESCRIPTIONS[effectiveMode]}</p>
             {effectiveMode !== settings.mode && (
-              <p className="rounded-lg border border-warn/25 bg-warn/10 px-2.5 py-1.5 text-warn">Escalated from {settings.mode} by memory pressure.</p>
+              <p className="text-warn">Raised from {settings.mode.toLowerCase()} by memory pressure.</p>
             )}
-            <div className="grid grid-cols-2 gap-x-3 gap-y-4 rounded-xl border border-line bg-ink-950/40 p-3">
+            <div className="grid grid-cols-2 gap-x-3 gap-y-4">
               <Stat label="Auto-manage" value={settings.autoManage ? 'On' : 'Off'} />
-              <Stat label="Threshold" value={`${settings.inactivityMinutes}m`} />
+              <Stat label="Idle after" value={`${settings.inactivityMinutes} min`} />
               <Stat label="Gaming" value={settings.gamingMode ? 'On' : 'Off'} tone={settings.gamingMode ? 'accent' : 'default'} />
               <Stat label="Site access" value={data.hostAccess ? 'Granted' : 'Not granted'} tone={data.hostAccess ? 'ok' : 'warn'} />
             </div>
@@ -125,7 +119,7 @@ export function Overview() {
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
         <Card>
-          <CardHeader icon={<Activity className="h-4 w-4" />} title="Tab activity" actions={<Button size="sm" variant="ghost" onClick={() => navigate('tabs')}>Open</Button>} />
+          <CardHeader icon={<Activity className="h-4 w-4" />} title="Tabs" actions={<Button size="sm" variant="ghost" onClick={() => navigate('tabs')}>Open</Button>} />
           <div className="grid grid-cols-2 gap-x-4 gap-y-5 p-4 sm:grid-cols-3">
             <Stat label="Open" value={counts.total} />
             <Stat label="Active" value={counts.active} tone="ok" />
@@ -139,13 +133,13 @@ export function Overview() {
         <Card>
           <CardHeader icon={<FolderOpen className="h-4 w-4" />} title="Workspaces" actions={<Button size="sm" variant="ghost" onClick={() => navigate('workspaces')}>Manage</Button>} />
           {workspaces.length === 0 ? (
-            <EmptyState title="No workspaces" body="Save a window as a workspace to reopen it later." />
+            <EmptyState title="No workspaces" />
           ) : (
             <ul className="divide-y divide-line">
               {workspaces.slice(0, 5).map((w) => (
-                <li key={w.id} className="flex items-center justify-between gap-3 px-4 py-2.5 text-xs transition-colors hover:bg-white/[0.03]">
+                <li key={w.id} className="flex items-center justify-between gap-3 px-4 py-2.5 text-xs">
                   <span className="truncate font-medium text-fg">{w.name}</span>
-                  <Badge>{w.tabs.length} tabs</Badge>
+                  <span className="text-fg-subtle">{w.tabs.length} tabs</span>
                 </li>
               ))}
             </ul>
@@ -153,9 +147,9 @@ export function Overview() {
         </Card>
 
         <Card>
-          <CardHeader icon={<ArrowLeftRight className="h-4 w-4" />} title="Sharing activity" actions={<Button size="sm" variant="ghost" onClick={() => navigate('share')}>Share</Button>} />
+          <CardHeader icon={<ArrowLeftRight className="h-4 w-4" />} title="Sharing" actions={<Button size="sm" variant="ghost" onClick={() => navigate('share')}>Share</Button>} />
           {!auth ? (
-            <EmptyState title="Not signed in" body="Sign in from the Share Center to send tabs to other profiles and devices." />
+            <EmptyState title="Not signed in" />
           ) : transfers === null ? (
             <Spinner />
           ) : transfers.length === 0 ? (
@@ -178,13 +172,13 @@ export function Overview() {
       </div>
 
       <Card>
-        <CardHeader title="Recent events" subtitle="What the engine actually did" />
+        <CardHeader title="Recent activity" />
         {events.length === 0 ? (
-          <EmptyState title="No events yet" body="Events appear when tabs are managed, paused or resumed." />
+          <EmptyState title="Nothing yet" />
         ) : (
-          <ul className="max-h-80 divide-y divide-line overflow-y-auto">
-            {[...events].reverse().slice(0, 30).map((e) => (
-              <li key={e.id} className="flex items-center gap-3 px-4 py-2.5 text-xs transition-colors hover:bg-white/[0.03]">
+          <ul className="divide-y divide-line overflow-y-auto">
+            {[...events].reverse().slice(0, 12).map((e) => (
+              <li key={e.id} className="flex items-center gap-3 px-4 py-2 text-xs">
                 <span className="num w-20 shrink-0 text-fg-subtle">{formatRelative(e.t)}</span>
                 <Badge className="shrink-0">{e.type.replace(/_/g, ' ')}</Badge>
                 <span className="min-w-0 flex-1 truncate text-fg-muted">{e.message}</span>

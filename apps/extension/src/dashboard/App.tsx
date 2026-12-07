@@ -11,12 +11,12 @@ import { WorkspaceManager } from '../workspaces/WorkspaceManager';
 import { Overview } from './Overview';
 
 const NAV = [
-  { path: '', label: 'Dashboard', icon: LayoutDashboard, title: 'Dashboard', description: 'Live memory, tab activity and what the engine is doing.', render: () => <Overview /> },
-  { path: 'tabs', label: 'Tab Manager', icon: ListTree, title: 'Tab Manager', description: 'Search, protect, pause and share your open tabs.', render: () => <TabManager /> },
-  { path: 'share', label: 'Share Center', icon: Share2, title: 'Share Center', description: 'Send tabs to another Chrome profile or device with a one-time code.', render: () => <ShareCenter /> },
-  { path: 'workspaces', label: 'Workspaces', icon: FolderOpen, title: 'Workspaces', description: 'Save sets of tabs and reopen them whenever you need them.', render: () => <WorkspaceManager /> },
-  { path: 'analytics', label: 'Analytics', icon: BarChart3, title: 'Analytics', description: 'Memory history and optimization activity over time.', render: () => <Analytics /> },
-  { path: 'settings', label: 'Settings', icon: SettingsIcon, title: 'Settings', description: 'Tune automatic management, protection, permissions and sharing.', render: () => <Settings /> },
+  { path: '', label: 'Dashboard', icon: LayoutDashboard, title: 'Dashboard', render: () => <Overview /> },
+  { path: 'tabs', label: 'Tab Manager', icon: ListTree, title: 'Tab Manager', render: () => <TabManager /> },
+  { path: 'share', label: 'Share Center', icon: Share2, title: 'Share Center', render: () => <ShareCenter /> },
+  { path: 'workspaces', label: 'Workspaces', icon: FolderOpen, title: 'Workspaces', render: () => <WorkspaceManager /> },
+  { path: 'analytics', label: 'Analytics', icon: BarChart3, title: 'Analytics', render: () => <Analytics /> },
+  { path: 'settings', label: 'Settings', icon: SettingsIcon, title: 'Settings', render: () => <Settings /> },
 ];
 
 export function App() {
@@ -28,12 +28,11 @@ export function App() {
 
   return (
     <div className="flex min-h-screen">
-      <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col border-r border-line bg-ink-950/60 px-3 py-5 backdrop-blur-xl lg:flex">
-        <div className="px-2 pb-6">
+      <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col border-r border-line bg-ink-950 px-3 py-4 lg:flex">
+        <div className="px-2 pb-5">
           <Brand />
         </div>
-        <div className="label px-3 pb-2">Menu</div>
-        <nav className="space-y-1">
+        <nav className="space-y-0.5">
           {NAV.map((n) => {
             const Icon = n.icon;
             const active = n === current;
@@ -43,33 +42,32 @@ export function App() {
                 href={`#/${n.path}`}
                 aria-current={active ? 'page' : undefined}
                 className={cx(
-                  'group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all',
+                  'group flex items-center gap-2.5 rounded-md px-2.5 py-2 text-sm transition-colors',
                   active
-                    ? 'bg-gradient-to-r from-accent/15 via-accent-blue/10 to-transparent text-fg shadow-[inset_0_0_0_1px_rgba(34,211,238,0.18)]'
+                    ? 'bg-white/[0.07] font-medium text-fg'
                     : 'text-fg-muted hover:bg-white/[0.04] hover:text-fg',
                 )}
               >
-                {active && <span className="absolute left-0 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-r-full bg-brand-gradient" />}
-                <Icon className={cx('h-4 w-4 transition-colors', active ? 'text-accent' : 'text-fg-subtle group-hover:text-fg-muted')} />
+                <Icon className={cx('h-4 w-4 transition-colors', active ? 'text-fg' : 'text-fg-subtle group-hover:text-fg-muted')} />
                 {n.label}
               </a>
             );
           })}
         </nav>
 
-        <div className="surface mt-auto space-y-3 rounded-2xl p-3.5 text-xs">
+        <div className="mt-auto space-y-3 border-t border-line px-2.5 pt-4 text-xs">
           <div className="flex items-center justify-between">
-            <span className="label">System memory</span>
+            <span className="text-fg-subtle">Memory</span>
             <span className="num font-semibold text-fg">{memory ? `${memory.utilization}%` : '—'}</span>
           </div>
           {memory && thresholds && <Meter value={memory.utilization} warnAt={thresholds.aggressive} dangerAt={thresholds.emergency} />}
-          <div className="flex items-center justify-between border-t border-line pt-3">
-            <span className="label">Effective mode</span>
+          <div className="flex items-center justify-between">
+            <span className="text-fg-subtle">Mode</span>
             {data ? <ModeBadge mode={data.effectiveMode} /> : <span className="text-fg-subtle">—</span>}
           </div>
           {data?.settings.gamingMode && (
             <div className="flex items-center gap-1.5 text-accent">
-              <Gamepad2 className="h-3.5 w-3.5" /> Gaming Mode on
+              <Gamepad2 className="h-3.5 w-3.5" /> Gaming Mode
             </div>
           )}
         </div>
@@ -77,7 +75,7 @@ export function App() {
 
       <main className="min-w-0 flex-1">
         {/* Compact navigation for narrow windows, where the sidebar is hidden. */}
-        <div className="sticky top-0 z-30 border-b border-line bg-ink-950/85 backdrop-blur-xl lg:hidden">
+        <div className="sticky top-0 z-30 border-b border-line bg-ink-950 lg:hidden">
           <div className="flex items-center justify-between px-4 pt-3">
             <Brand compact />
             {data && <ModeBadge mode={data.effectiveMode} />}
@@ -92,11 +90,11 @@ export function App() {
                   href={`#/${n.path}`}
                   aria-current={active ? 'page' : undefined}
                   className={cx(
-                    'flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition-colors',
-                    active ? 'bg-accent/15 text-fg shadow-[inset_0_0_0_1px_rgba(34,211,238,0.25)]' : 'text-fg-muted hover:bg-white/[0.05] hover:text-fg',
+                    'flex shrink-0 items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs transition-colors',
+                    active ? 'bg-white/[0.07] font-medium text-fg' : 'text-fg-muted hover:bg-white/[0.05] hover:text-fg',
                   )}
                 >
-                  <Icon className={cx('h-3.5 w-3.5', active ? 'text-accent' : 'text-fg-subtle')} />
+                  <Icon className={cx('h-3.5 w-3.5', active ? 'text-fg' : 'text-fg-subtle')} />
                   {n.label}
                 </a>
               );
@@ -104,12 +102,9 @@ export function App() {
           </nav>
         </div>
 
-        <div className="mx-auto max-w-[1400px] px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
-          <header className="mb-6 animate-fade-in">
-            <h1 className="text-2xl font-semibold tracking-tight text-fg sm:text-[28px]">{current.title}</h1>
-            <p className="mt-1 text-sm text-fg-muted">{current.description}</p>
-          </header>
-          <div key={current.path} className="animate-fade-in">
+        <div className="mx-auto max-w-[1400px] px-4 py-5 sm:px-6 lg:px-8 lg:py-6">
+          <h1 className="mb-5 text-xl font-semibold text-fg">{current.title}</h1>
+          <div key={current.path}>
             {current.render()}
           </div>
         </div>

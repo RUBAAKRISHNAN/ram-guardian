@@ -208,7 +208,6 @@ export function SendPanel({ preselected, preselectedWorkspace }: { preselected: 
       <CardHeader
         icon={<Send className="h-4 w-4" />}
         title="Send tabs"
-        subtitle="Choose tabs, a window, a tab group or a workspace"
         actions={
           <Button variant="primary" size="sm" disabled={count === 0} onClick={prepare} icon={<Send className="h-3.5 w-3.5" />}>
             Share {count || ''} tab{count === 1 ? '' : 's'}
@@ -263,7 +262,7 @@ export function SendPanel({ preselected, preselectedWorkspace }: { preselected: 
           ))}
         </ul>
       ) : shareable.length === 0 ? (
-        <EmptyState title="No shareable tabs" body="Only http(s) pages can be shared. Browser pages like chrome:// are skipped." />
+        <EmptyState title="No shareable tabs" body="Only web pages can be shared." />
       ) : (
         <ul className="max-h-[420px] divide-y divide-line overflow-y-auto">
           {shareable.map((t) => (
