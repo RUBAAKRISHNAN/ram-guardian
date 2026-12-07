@@ -46,7 +46,7 @@ For a backend installation, copy `apps/server/.env.example` to `apps/server/.env
 - Set `TRUST_PROXY=true` only when the server is behind a correctly configured TLS-terminating reverse proxy.
 - Keep secrets in a deployment secret store; never commit `.env` files.
 
-The extension’s **Settings → Sharing preferences → Server URL** defaults to `http://localhost:4000` in local builds; this is for local development only. Build a release with `VITE_DEFAULT_SERVER_URL=https://<your-api-origin>` so the default and the host permission target the production backend. No production backend origin is bundled or configured by this repository, so this value must be supplied by whoever deploys the backend.
+The extension’s **Settings → Sharing preferences → Server URL** defaults to `http://localhost:4000` in local builds; this is for local development only. Build a release with `VITE_DEFAULT_SERVER_URL=https://<your-api-origin>` so the default and the host permission target the production backend. The v1.0.0 deployment uses `https://ram-guardian-api.onrender.com` (Render + Neon); see [docs/deployment.md](docs/deployment.md).
 
 ## Installation and startup
 

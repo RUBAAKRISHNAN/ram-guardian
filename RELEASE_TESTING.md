@@ -287,3 +287,20 @@ On 2026-12-07 the full scenario set ran in **installed Google Chrome 158.0.8127.
 | Scanning the QR with a phone camera | NOT TESTED. Not claimed. The QR image, landing page, code validation, extension handoff and manual-code fallback are tested. |
 
 Notes: the profiles were fresh test profiles created for the run, not the user's everyday profiles, and Chrome ran headless (`--headless=new`, same browser build). The sections 1–10 fields above remain available for an optional hands-on pass.
+
+## Production deployment (Render + Neon)
+
+Deployed 2026-12-07: API at `https://ram-guardian-api.onrender.com` (Render free web service, Node 22), database on Neon PostgreSQL. `render.yaml` and [docs/deployment.md](docs/deployment.md) describe the setup.
+
+| Check | Result |
+| --- | --- |
+| `GET /api/health` (database reachable) | PASS |
+| HTTPS with HSTS, CSP, nosniff and frame protection headers | PASS |
+| CORS allows only `chrome-extension://cdoieaajfbdmfjdjpdjcomcfmamggomi`; other origins refused | PASS |
+| Live API checks: auth, devices, transfers (claim, duplicate, revoke, ownership), workspaces, analytics, validation, logout | PASS, 41/41 |
+| Production extension build: default Server URL and the only host permission are the Render origin | PASS |
+| Two fresh Google Chrome 158 profiles on the production build, no settings changed: sign-up, share, confirm-to-open receive, duplicate rejection, live QR landing page, sender tab kept | PASS, 8/8 |
+| Chrome Web Store package `ram-guardian-extension-1.0.0.zip` (manifest at root, no source maps) | Built; upload is a manual step |
+
+The live checks created a few accounts with `@example.test` emails in the production database.
+

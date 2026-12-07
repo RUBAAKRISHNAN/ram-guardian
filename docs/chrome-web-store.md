@@ -14,7 +14,7 @@ Compress-Archive -Path apps/extension/dist/* -DestinationPath ram-guardian-exten
 
 Before building for the store:
 
-1. Build with the production API origin: `$env:VITE_DEFAULT_SERVER_URL = "https://api.your-domain.example"; npm run build`. The build refuses non-HTTPS values, makes this the default **Server URL**, and declares host access for that origin instead of `http://localhost/*`. Confirm `apps/extension/dist/manifest.json` has no localhost host permission.
+1. Build with the production API origin (v1.0.0: `https://ram-guardian-api.onrender.com`): `$env:VITE_DEFAULT_SERVER_URL = "https://api.your-domain.example"; npm run build`. The build refuses non-HTTPS values, makes this the default **Server URL**, and declares host access for that origin instead of `http://localhost/*`. Confirm `apps/extension/dist/manifest.json` has no localhost host permission.
 2. Bump `version` in `apps/extension/package.json` (the manifest reads it).
 3. After the first upload, copy the assigned extension id into the server's `CORS_ORIGINS=chrome-extension://<id>`.
 
